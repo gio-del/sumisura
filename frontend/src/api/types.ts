@@ -5,6 +5,13 @@ export interface EntryLastModified {
   subject?: string
 }
 
+// An Entry file the list skipped because it could not be read; file is
+// relative to the data directory (e.g. "experience/acme.md").
+export interface EntryProblem {
+  file: string
+  reason: string
+}
+
 export interface Entry {
   id: string
   type: EntryType
@@ -314,6 +321,19 @@ export interface GroundednessResult {
   summary?: GroundednessFlag[]
 }
 
+// MissingJobTerm is a recurring term of the Job Description the generated CV
+// and Cover Letter lack. entryIds names the Entries Selection left out that
+// contain it (advisory).
+export interface MissingJobTerm {
+  term: string
+  count: number
+  entryIds?: string[]
+}
+
+export interface JobTermCheck {
+  missing?: MissingJobTerm[]
+}
+
 export type CleanupKind = 'bullets' | 'aboutMe' | 'coverLetter'
 
 // CleanupText is the prose clean-up outcome for one text (issue #231).
@@ -344,15 +364,21 @@ export interface GenerateResult {
   ral?: RALRange
   usage: GenerationUsage
   groundedness?: GroundednessResult
+  // jobTerms is absent in Default Mode and in a preview.
+  jobTerms?: JobTermCheck
   // cleanup is absent in Default Mode and in a preview, which run no Rewrite.
   cleanup?: CleanupResult
   language: string
+  // basedOn is the Generation whose Selection was passed as a starting point.
+  basedOn?: string
 }
 
 export interface GenerateRequest {
   jobDescription?: string
   jobDescriptionUrl?: string
   languageOverride?: string
+  // basedOn is the slug of an approved (recorded) Generation to start from.
+  basedOn?: string
 }
 
 export interface RenderRequest {
@@ -496,6 +522,39 @@ export interface IndexedGeneration {
   hasAtsReport: boolean
 }
 
+// GenerationDiskUsage is one output/<slug>/ directory in GET
+// /api/generations/disk-usage (issue #285). superseded is a proposal only.
+export interface GenerationDiskUsage {
+  slug: string
+  bytes: number
+  createdAt: string
+  applicationId?: string
+  company?: string
+  jobTitle?: string
+  superseded: boolean
+}
+
+// SetupCheckItem is one line of GET /api/setup-check. The API key is never in
+// it, only whether it is set.
+export type SetupCheckStatus = 'ok' | 'missing' | 'notNeeded'
+
+export interface SetupCheckItem {
+  id: string
+  status: SetupCheckStatus
+  required: boolean
+  hint: string
+}
+
+export interface SetupCheck {
+  ready: boolean
+  items: SetupCheckItem[]
+}
+
+export interface DiskUsage {
+  totalBytes: number
+  generations: GenerationDiskUsage[]
+}
+
 export interface GenerationRecord {
   // schemaVersion is absent on a Generation recorded before ADR-0034, whose
   // missing sourceSnippetIds/entryIds/language are then unknowable rather
@@ -530,10 +589,28 @@ export interface Interview {
   location?: string
 }
 
+export type ContactRole = 'recruiter' | 'manager' | 'referral' | 'other'
+
+// Contact is one person tied to an Application (issue #321); an Application
+// holds 0..N of them, each with a server-assigned id.
 export interface Contact {
+  id: string
+  name: string
+  email: string
+  role: ContactRole
+  // detail is an optional phone number or link.
+  detail?: string
+}
+
+// ContactSuggestion is what Claude proposes (POST suggest-contact): nothing
+// is saved until the user confirms it as a new Contact.
+export interface ContactSuggestion {
   name: string
   email: string
 }
+
+// ContactInput is the body of an add or edit: the server assigns the id.
+export type ContactInput = Omit<Contact, 'id'>
 
 // StatusChange is one entry of an Application's Status history: the Status
 // it moved to, and when.
@@ -579,7 +656,7 @@ export interface Application {
   status: ApplicationStatus
   statusUpdatedAt?: string
   method: ApplicationMethod
-  contact?: Contact
+  contacts?: Contact[]
   isStale: boolean
   // followUpAt (YYYY-MM-DD) is the day the user plans their next action; when
   // set it replaces the fixed 14-day stale threshold (issue #240).
@@ -637,6 +714,36 @@ export interface CloseReasonCount {
   count: number
 }
 
+// TodayApplication is a row of the Today view's Follow-up and Ferme blocks
+// (GET /api/today).
+export interface TodayApplication {
+  jobListingId: string
+  title?: string
+  company: string
+  status: ApplicationStatus
+  followUpAt?: string
+  statusUpdatedAt?: string
+}
+
+export interface TodayInterview {
+  jobListingId: string
+  title?: string
+  company: string
+  at: string
+  note?: string
+  location?: string
+}
+
+export interface Today {
+  followUps: TodayApplication[]
+  interviews: TodayInterview[]
+  stale: TodayApplication[]
+  trackedBoards: number
+  pendingCaptures: number
+  newListings?: number
+  lastBoardCheck?: string
+}
+
 export interface ApplicationStats {
   total: number
   counts: StatusCount[]
@@ -690,6 +797,22 @@ export interface DuplicateMatch {
 export interface JobListingWithApplication {
   jobListing: JobListing
   application: Application
+}
+
+// SameCompanyListing is another Job Listing at the same company as the one
+// opened (issue #287).
+export interface SameCompanyListing {
+  jobListingId: string
+  title?: string
+  status: ApplicationStatus
+  closeReason?: CloseReason
+  statusUpdatedAt?: string
+  archived: boolean
+}
+
+// JobListingDetail is what GET /api/job-listings/{id} answers with.
+export type JobListingDetail = JobListingWithApplication & {
+  sameCompany: SameCompanyListing[]
 }
 
 // JobListingResponse is what the check-freshness, archive and unarchive
@@ -906,6 +1029,17 @@ export interface Gap {
 
 export interface GapsReport {
   gaps: Gap[]
+}
+
+export interface CoveredTerm {
+  term: string
+  entryIds: string[]
+}
+
+/** CoverageReport is how far the Master Data covers one Job Listing's Job Description. */
+export interface CoverageReport {
+  covered: CoveredTerm[]
+  uncovered: string[]
 }
 
 export interface TrashItem {

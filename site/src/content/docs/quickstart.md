@@ -29,7 +29,7 @@ curl -O https://raw.githubusercontent.com/gio-del/sumisura/main/docker-compose.r
 curl -o .env https://raw.githubusercontent.com/gio-del/sumisura/main/.env.example
 ```
 
-That `.env` already names this release — uncomment `SUMISURA_VERSION=v0.5.0` <!-- x-release-please-version -->
+That `.env` already names this release — uncomment `SUMISURA_VERSION=v0.6.0` <!-- x-release-please-version -->
 in it to pin that image rather than following `latest`, so upgrades stay
 deliberate. You still need a checkout for the `tailor-cv` skill, which runs in
 Claude Code — but not to run the app.
@@ -41,7 +41,7 @@ reload:
 ```sh
 git clone https://github.com/gio-del/sumisura.git
 cd sumisura
-git checkout v0.5.0   # or track main
+git checkout v0.6.0   # or track main
 ```
 <!-- x-release-please-end -->
 
@@ -89,6 +89,8 @@ From a checkout, `docker compose up` runs the development pair instead:
 
 Both are bound to localhost with no authentication, on purpose. See
 [LAN-reachable mode](./lan-mode.md) if you want to reach it from your phone.
+
+Open **Installation** in the app (Tools in the menu) to see whether typst, your API key and your data are all in place. A notice on the Today page links there while something required is missing.
 
 ## 4. Replace the stub data with your own
 

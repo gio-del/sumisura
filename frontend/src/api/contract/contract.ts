@@ -6,18 +6,23 @@ import type {
   ApplicationGroups,
   ApplicationMailto,
   ApplicationStats,
+  Today,
   Offer,
   AddPendingCaptureResult,
   CaptureHints,
   AtsListing,
   AuthStatus,
-  Contact,
+  ContactSuggestion,
   Entry,
+  EntryProblem,
   GenerateResult,
   GenerationComparison,
   IndexedGeneration,
+  DiskUsage,
+  SetupCheck,
   JobListingResponse,
   JobListingSummaryWithApplication,
+  JobListingDetail,
   JobListingWithApplication,
   PendingCapture,
   Profile,
@@ -30,6 +35,7 @@ import type {
   Snippet,
   TagLintReport,
   GapsReport,
+  CoverageReport,
   TrashList,
   TrashRestored,
   UsageReport,
@@ -39,6 +45,7 @@ import type {
 } from '../types'
 
 import type listEntriesPopulated from './fixtures/list-entries.populated.json'
+import type listEntryProblemsPopulated from './fixtures/list-entry-problems.populated.json'
 import type getEntrySparse from './fixtures/get-entry.sparse.json'
 import type createEntry from './fixtures/create-entry.json'
 import type updateEntry from './fixtures/update-entry.json'
@@ -46,6 +53,7 @@ import type getProfilePopulated from './fixtures/get-profile.populated.json'
 import type getProfileSparse from './fixtures/get-profile.sparse.json'
 import type updateProfileSparse from './fixtures/update-profile.sparse.json'
 import type gaps from './fixtures/gaps.json'
+import type jobListingCoverage from './fixtures/job-listing-coverage.json'
 import type listTrashFixture from './fixtures/list-trash.json'
 import type restoreTrashFixture from './fixtures/restore-trash.json'
 import type masterDataUsage from './fixtures/master-data-usage.json'
@@ -82,11 +90,15 @@ import type listGenerationsPopulated from './fixtures/list-generations.populated
 import type listApplicationsSparse from './fixtures/list-applications.sparse.json'
 import type applicationStatsPopulated from './fixtures/application-stats.populated.json'
 import type applicationStatsEmpty from './fixtures/application-stats.empty.json'
+import type todayPopulated from './fixtures/today.populated.json'
+import type todayEmpty from './fixtures/today.empty.json'
 import type offersPopulated from './fixtures/offers.populated.json'
 import type offersEmpty from './fixtures/offers.empty.json'
 import type updateApplicationStatus from './fixtures/update-application-status.json'
 import type updateApplicationMethod from './fixtures/update-application-method.json'
 import type updateApplicationContact from './fixtures/update-application-contact.json'
+import type addApplicationContact from './fixtures/add-application-contact.json'
+import type deleteApplicationContact from './fixtures/delete-application-contact.json'
 import type updateApplicationFollowUp from './fixtures/update-application-follow-up.json'
 import type updateApplicationInterviews from './fixtures/update-application-interviews.json'
 import type updateApplicationCloseReason from './fixtures/update-application-close-reason.json'
@@ -100,6 +112,7 @@ import type createGenerationPopulated from './fixtures/create-generation.populat
 import type createGenerationSparse from './fixtures/create-generation.sparse.json'
 import type previewGeneration from './fixtures/preview-generation.json'
 import type renderGenerationPopulated from './fixtures/render-generation.populated.json'
+import type diskUsageFixture from './fixtures/disk-usage.json'
 import type compareGenerationsFixture from './fixtures/compare-generations.json'
 import type getAtsReport from './fixtures/get-ats-report.json'
 import type listAtsListingsPopulated from './fixtures/list-ats-listings.populated.json'
@@ -113,6 +126,8 @@ import type addPendingCaptureAlreadyTracked from './fixtures/add-pending-capture
 import type addPendingCaptureJobListing from './fixtures/add-pending-capture.job-listing.json'
 import type completePendingCapture from './fixtures/complete-pending-capture.json'
 import type pendingCaptureHints from './fixtures/pending-capture-hints.json'
+import type setupCheckReady from './fixtures/setup-check.ready.json'
+import type setupCheckMissing from './fixtures/setup-check.missing.json'
 import type usagePopulated from './fixtures/usage.populated.json'
 import type usageSparse from './fixtures/usage.sparse.json'
 
@@ -134,6 +149,12 @@ import type usageSparse from './fixtures/usage.sparse.json'
 
 export const listEntries: Contract<typeof listEntriesPopulated, Entry[], 'GET /api/master-data/entries (populated)', 'populated'> =
   true
+export const listEntryProblems: Contract<
+  typeof listEntryProblemsPopulated,
+  EntryProblem[],
+  'GET /api/master-data/entries/problems (populated)',
+  'populated'
+> = true
 export const getEntry: Contract<
   typeof getEntrySparse,
   Entry,
@@ -163,6 +184,7 @@ export const listGenerations: Contract<
 export const postImportPreview: Contract<typeof importPreview, ImportPreview, 'POST /api/master-data/import/preview'> = true
 export const postImportEntry: Contract<typeof importSave, Entry, 'POST /api/master-data/import/entries'> = true
 
+export const getJobListingCoverage: Contract<typeof jobListingCoverage, CoverageReport, 'GET /api/job-listings/{id}/coverage'> = true
 export const getGaps: Contract<typeof gaps, GapsReport, 'GET /api/master-data/gaps'> = true
 
 export const getTrash: Contract<typeof listTrashFixture, TrashList, 'GET /api/master-data/trash'> = true
@@ -202,7 +224,7 @@ export const listJobListingsWithoutOptionals: Contract<
 > = true
 export const getJobListing: Contract<
   typeof getJobListingPopulated,
-  JobListingWithApplication,
+  JobListingDetail,
   'GET /api/job-listings/{id} (populated)',
   'populated',
   // One RAL Range is either a stated figure or a conflict between two; the
@@ -214,7 +236,7 @@ export const getJobListing: Contract<
 > = true
 export const getJobListingWithoutOptionals: Contract<
   typeof getJobListingSparse,
-  JobListingWithApplication,
+  JobListingDetail,
   'GET /api/job-listings/{id} (sparse)',
   'sparse'
 > = true
@@ -284,7 +306,7 @@ export const patchJobListing: Contract<
   JobListingResponse,
   'PATCH /api/job-listings/{id}'
 > = true
-export const postSuggestContact: Contract<typeof suggestContact, Contact, 'POST /api/job-listings/{id}/suggest-contact'> = true
+export const postSuggestContact: Contract<typeof suggestContact, ContactSuggestion, 'POST /api/job-listings/{id}/suggest-contact'> = true
 export const postResolve: Contract<typeof resolveJobListing, JobListingWithApplication, 'POST /api/job-listings/{id}/resolve'> = true
 export const postCheckFreshness: Contract<typeof checkFreshness, JobListingResponse, 'POST /api/job-listings/{id}/check-freshness'> =
   true
@@ -306,11 +328,15 @@ export const listApplicationsWithoutOptionals: Contract<typeof listApplicationsS
   true
 export const getStats: Contract<typeof applicationStatsPopulated, ApplicationStats, 'GET /api/applications/stats (populated)'> = true
 export const getStatsEmpty: Contract<typeof applicationStatsEmpty, ApplicationStats, 'GET /api/applications/stats (empty)'> = true
+export const getTodayView: Contract<typeof todayPopulated, Today, 'GET /api/today (populated)'> = true
+export const getTodayViewEmpty: Contract<typeof todayEmpty, Today, 'GET /api/today (empty)'> = true
 export const getOffers: Contract<typeof offersPopulated, Offer[], 'GET /api/applications/offers (populated)'> = true
 export const getOffersEmpty: Contract<typeof offersEmpty, Offer[], 'GET /api/applications/offers (empty)'> = true
 export const patchStatus: Contract<typeof updateApplicationStatus, Application, 'PATCH /api/applications/{id}/status'> = true
 export const patchMethod: Contract<typeof updateApplicationMethod, Application, 'PATCH /api/applications/{id}/method'> = true
-export const patchContact: Contract<typeof updateApplicationContact, Application, 'PATCH /api/applications/{id}/contact'> = true
+export const postContact: Contract<typeof addApplicationContact, Application, 'POST /api/applications/{id}/contacts'> = true
+export const patchContact: Contract<typeof updateApplicationContact, Application, 'PATCH /api/applications/{id}/contacts/{contactId}'> = true
+export const deleteContact: Contract<typeof deleteApplicationContact, Application, 'DELETE /api/applications/{id}/contacts/{contactId}'> = true
 export const patchFollowUp: Contract<typeof updateApplicationFollowUp, Application, 'PATCH /api/applications/{id}/follow-up'> = true
 export const patchInterviews: Contract<typeof updateApplicationInterviews, Application, 'PATCH /api/applications/{id}/interviews'> = true
 export const patchCloseReason: Contract<typeof updateApplicationCloseReason, Application, 'PATCH /api/applications/{id}/close-reason'> = true
@@ -365,6 +391,7 @@ export const render: Contract<
   | '$.atsReports.coverLetter.reason'
   | '$.atsReports.coverLetter.termCoverage'
 > = true
+export const diskUsageContract: Contract<typeof diskUsageFixture, DiskUsage, 'GET /api/generations/disk-usage'> = true
 export const getATSReport: Contract<typeof getAtsReport, ATSReports, 'GET /api/generations/{slug}/ats-report'> = true
 export const compareGenerationsContract: Contract<typeof compareGenerationsFixture, GenerationComparison, 'GET /api/generations/compare'> = true
 
@@ -421,6 +448,10 @@ export const postPendingCaptureHints: Contract<typeof pendingCaptureHints, Captu
 
 // Access token
 export const getAuthStatus: Contract<typeof authStatus, AuthStatus, 'GET /api/auth/status'> = true
+
+// Setup check
+export const getSetupCheckReady: Contract<typeof setupCheckReady, SetupCheck, 'GET /api/setup-check (ready)'> = true
+export const getSetupCheckMissing: Contract<typeof setupCheckMissing, SetupCheck, 'GET /api/setup-check (missing)'> = true
 
 // Usage
 

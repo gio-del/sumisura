@@ -1,11 +1,13 @@
 import { Route, Routes } from 'react-router-dom'
 import ApplicationsPage from '@/pages/ApplicationsPage'
+import TodayPage from '@/pages/TodayPage'
 import AtsBrowsePage from '@/pages/AtsBrowsePage'
 import EntriesListPage from '@/pages/EntriesListPage'
 import EntryCreatePage from '@/pages/EntryCreatePage'
 import EntryDetailPage from '@/pages/EntryDetailPage'
 import GenerationPage from '@/pages/GenerationPage'
 import ATSReportPage from '@/pages/ATSReportPage'
+import GenerationSpacePage from '@/pages/GenerationSpacePage'
 import GenerationsListPage from '@/pages/GenerationsListPage'
 import JobListingCreatePage from '@/pages/JobListingCreatePage'
 import JobListingDetailPage from '@/pages/JobListingDetailPage'
@@ -20,6 +22,7 @@ import OffersPage from '@/pages/OffersPage'
 import StatsPage from '@/pages/StatsPage'
 import GapsPage from '@/pages/GapsPage'
 import TrashPage from '@/pages/TrashPage'
+import SetupCheckPage from '@/pages/SetupCheckPage'
 import UsagePage from '@/pages/UsagePage'
 import ImportPage from '@/pages/ImportPage'
 import TagLintPage from '@/pages/TagLintPage'
@@ -31,17 +34,20 @@ import TagLintPage from '@/pages/TagLintPage'
 export default function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<EntriesListPage />} />
+      <Route path="/" element={<TodayPage />} />
+      <Route path="/entries" element={<EntriesListPage />} />
       <Route path="/entries/new" element={<EntryCreatePage />} />
       <Route path="/tags" element={<TagLintPage />} />
       <Route path="/import" element={<ImportPage />} />
       <Route path="/gaps" element={<GapsPage />} />
       <Route path="/trash" element={<TrashPage />} />
+      <Route path="/setup" element={<SetupCheckPage />} />
       <Route path="/usage" element={<UsagePage />} />
       <Route path="/entries/*" element={<EntryDetailPage />} />
       <Route path="/profile" element={<ProfilePage />} />
       <Route path="/generate" element={<GenerationPage />} />
       <Route path="/generations" element={<GenerationsListPage />} />
+      <Route path="/generations/space" element={<GenerationSpacePage />} />
       <Route path="/generations/:slug/ats" element={<ATSReportPage />} />
       <Route path="/jobs" element={<JobListingsListPage />} />
       <Route path="/inbox" element={<PendingCapturesPage />} />

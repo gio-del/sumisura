@@ -3,9 +3,10 @@ import { screen } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import GenerationPage from './GenerationPage'
-import type { Application, GenerateResult, RenderResult, SelectedEntry } from '@/api/types'
+import type { Application, GenerateResult, IndexedGeneration, RenderResult, SelectedEntry } from '@/api/types'
 import {
   application,
+  entry,
   generateResult,
   generationEntries,
   listingWithApplication,
@@ -21,6 +22,7 @@ interface Backend {
   generate?: GenerateResult
   render?: RenderResult | { error: string }
   record?: Application | { error: string }
+  generations?: IndexedGeneration[]
 }
 
 /**
@@ -36,6 +38,7 @@ function standUp(backend: Backend = {}) {
     http.get('/api/job-listings/acme', () =>
       HttpResponse.json(listingWithApplication({ company: 'Acme' })),
     ),
+    http.get('/api/generations', () => HttpResponse.json(backend.generations ?? [])),
     http.post('/api/generations', () => HttpResponse.json(backend.generate ?? generateResult())),
     http.post(RENDER_PATH, () => {
       const result = backend.render ?? renderResult()
@@ -415,5 +418,185 @@ describe('Text clean-up (issue #231)', () => {
     expect(screen.getByText(/Text clean-up not available: python3 is not installed/)).toBeInTheDocument()
     await approveTextReview(user)
     expect(await screen.findByRole('heading', { name: 'Visual Review' })).toBeInTheDocument()
+  })
+})
+
+describe('Saving a Cover Letter paragraph as a Snippet (issue #284)', () => {
+  const SNIPPETS_PATH = '/api/master-data/cover-letter-snippets'
+  const letter = () =>
+    generateResult({ coverLetter: { body: 'First paragraph.\n\nSecond paragraph.', sourceSnippetIds: [] } })
+
+  it('SaveAsSnippet_OpensTheFormPrefilledWithThatParagraph', async () => {
+    standUp({ generate: letter() })
+    const { user } = await openTextReview()
+
+    const buttons = screen.getAllByRole('button', { name: 'Save as snippet' })
+    expect(buttons).toHaveLength(2)
+    await user.click(buttons[1])
+
+    expect(screen.getByLabelText('Body')).toHaveValue('Second paragraph.')
+    expect(await requestsTo(SNIPPETS_PATH)).toHaveLength(0)
+  })
+
+  it('SaveAsSnippet_Submit_PostsKindTagsAndBody', async () => {
+    standUp({ generate: letter() })
+    server.use(
+      http.post(SNIPPETS_PATH, () =>
+        HttpResponse.json({ id: 'closing', kind: 'closing', tags: ['warm'], body: 'First paragraph.', version: 'v1' }, { status: 201 }),
+      ),
+    )
+    const { user } = await openTextReview()
+    await user.click(screen.getAllByRole('button', { name: 'Save as snippet' })[0])
+    await user.type(screen.getByLabelText(/^Kind/), 'closing')
+    await user.type(screen.getByLabelText(/^Tags/), 'warm, short')
+    await user.click(screen.getByRole('button', { name: 'Create' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Saved as Cover Letter Snippet closing')
+    const [request] = await requestsTo(SNIPPETS_PATH)
+    expect(request.body).toEqual({ kind: 'closing', tags: ['warm', 'short'], body: 'First paragraph.' })
+  })
+
+  it('SaveAsSnippet_WhenBackendRefuses_ShowsTheErrorAndKeepsTheForm', async () => {
+    standUp({ generate: letter() })
+    server.use(http.post(SNIPPETS_PATH, () => new HttpResponse('snippet already exists', { status: 409 })))
+    const { user } = await openTextReview()
+    await user.click(screen.getAllByRole('button', { name: 'Save as snippet' })[0])
+    await user.type(screen.getByLabelText(/^Kind/), 'closing')
+    await user.click(screen.getByRole('button', { name: 'Create' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('snippet already exists')
+    expect(screen.getByLabelText('Body')).toBeInTheDocument()
+  })
+
+  it('SaveAsSnippet_Cancel_WritesNothing', async () => {
+    standUp({ generate: letter() })
+    const { user } = await openTextReview()
+    await user.click(screen.getAllByRole('button', { name: 'Save as snippet' })[0])
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByLabelText('Body')).not.toBeInTheDocument()
+    expect(await requestsTo(SNIPPETS_PATH)).toHaveLength(0)
+  })
+})
+
+describe('Job Description terms missing from the CV (issue #325)', () => {
+  it('TextReview_MissingTerms_AreListedWithTheUnselectedEntryThatHasThem', async () => {
+    standUp({
+      generate: generateResult({
+        jobTerms: { missing: [{ term: 'rust', count: 3, entryIds: ['globex-backend'] }, { term: 'terraform', count: 2 }] },
+      }),
+    })
+    await openTextReview()
+
+    const list = screen.getByRole('list', { name: 'Job Description terms not in the CV' })
+    expect(list).toHaveTextContent('rust (3×) — in')
+    expect(list).toHaveTextContent('not selected')
+    expect(list).toHaveTextContent('terraform (2×)')
+  })
+
+  it('TextReview_NoMissingTerms_ShowsNoPanel', async () => {
+    standUp({ generate: generateResult({ jobTerms: {} }) })
+    await openTextReview()
+
+    expect(screen.queryByRole('list', { name: 'Job Description terms not in the CV' })).not.toBeInTheDocument()
+  })
+})
+
+describe('starting from a previous Generation', () => {
+  const approved: IndexedGeneration = {
+    slug: 'acme-20260101-100000',
+    createdAt: '2026-01-01T10:00:00Z',
+    recorded: true,
+    applicationId: 'acme',
+    company: 'Acme',
+    jobTitle: 'Go Engineer',
+    hasCv: true,
+    hasCoverLetter: false,
+    hasAtsReport: false,
+  }
+  const unrecorded: IndexedGeneration = { ...approved, slug: 'default-20260102-100000', recorded: false }
+
+  it('lists only approved Generations and sends the chosen one as basedOn', async () => {
+    standUp({ generations: [approved, unrecorded] })
+    const { user } = renderPage(<GenerationPage />, { at: '/generate', pattern: '/generate' })
+
+    const menu = await screen.findByLabelText('Parti da una Generation precedente')
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Nessuna (da zero)',
+      'Acme — Go Engineer (2026-01-01)',
+    ])
+    await user.selectOptions(menu, approved.slug)
+    await user.click(screen.getByRole('button', { name: 'Start Generation' }))
+    await screen.findByRole('heading', { name: /Text Review/ })
+
+    const [request] = (await requestsTo('/api/generations')).filter((r) => r.method === 'POST')
+    expect((request.body as { basedOn?: string }).basedOn).toBe(approved.slug)
+  })
+
+  it('sends no basedOn by default and hides the menu with nothing approved', async () => {
+    standUp()
+    const { user } = renderPage(<GenerationPage />, { at: '/generate', pattern: '/generate' })
+    await user.click(await screen.findByRole('button', { name: 'Start Generation' }))
+    await screen.findByRole('heading', { name: /Text Review/ })
+    expect(screen.queryByLabelText('Parti da una Generation precedente')).toBeNull()
+    const posts = (await requestsTo('/api/generations')).filter((r) => r.method === 'POST')
+    expect((posts[0].body as { basedOn?: string }).basedOn).toBeUndefined()
+  })
+})
+
+describe('Adding an Entry Selection left out (issue #319)', () => {
+  const extra = entry({
+    id: 'side-project',
+    type: 'project',
+    name: 'Side Project',
+    employer: undefined,
+    role: undefined,
+    tags: ['go', 'rust'],
+    bullets: ['Shipped a side project.'],
+  })
+
+  function standUpWithExtra() {
+    standUp()
+    server.use(
+      http.get('/api/master-data/entries', () => HttpResponse.json([...generationEntries(), extra])),
+    )
+  }
+
+  it('TextReview_ListsEntriesSelectionLeftOut_NotTheChosenOnes', async () => {
+    standUpWithExtra()
+    await openTextReview()
+
+    const list = screen.getByRole('list', { name: 'Other Entries' })
+    expect(list).toHaveTextContent('Side Project')
+    expect(list).not.toHaveTextContent('Pathfinder')
+  })
+
+  it('Render_AddedEntry_SendsItsOriginalBulletsAndFirstTagsWithoutCallingClaudeAgain', async () => {
+    standUpWithExtra()
+    const { user } = await openTextReview()
+
+    await user.click(screen.getByRole('button', { name: 'Add Side Project' }))
+    await approveTextReview(user)
+
+    await screen.findByRole('heading', { name: 'Visual Review' })
+    const added = (await renderedSelection()).find((e) => e.entryId === 'side-project')
+    expect(added?.bullets).toEqual([
+      { sourceIndex: 0, source: 'Shipped a side project.', rewritten: 'Shipped a side project.' },
+    ])
+    expect(added?.tags).toEqual(['go', 'rust'])
+    expect((await requestsTo('/api/generations')).filter((r) => r.method === 'POST')).toHaveLength(1)
+  })
+
+  it('TextReview_AddedEntryRemoved_GoesBackToTheListAndIsNotRendered', async () => {
+    standUpWithExtra()
+    const { user } = await openTextReview()
+
+    await user.click(screen.getByRole('button', { name: 'Add Side Project' }))
+    await user.click(screen.getByRole('button', { name: 'Remove Side Project' }))
+    expect(screen.getByRole('button', { name: 'Add Side Project' })).toBeInTheDocument()
+    await approveTextReview(user)
+
+    await screen.findByRole('heading', { name: 'Visual Review' })
+    expect((await renderedSelection()).map((e) => e.entryId)).not.toContain('side-project')
   })
 })

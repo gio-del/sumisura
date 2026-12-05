@@ -12,17 +12,20 @@ import ApplicationStatusBadges from '@/components/ApplicationStatusBadges'
 import ApplicationStatusControl from '@/components/ApplicationStatusControl'
 import ApplyGuidance from '@/components/ApplyGuidance'
 import ConflictAlert from '@/components/ConflictAlert'
+import CoverageSection from '@/components/CoverageSection'
 import FreshnessBadge from '@/components/FreshnessBadge'
 import JobListingFieldsEditor from '@/components/JobListingFieldsEditor'
 import PriorityControl from '@/components/PriorityControl'
 import NeedsAttentionBadge from '@/components/NeedsAttentionBadge'
 import RALBadge from '@/components/RALBadge'
+import StatusTimeline from '@/components/StatusTimeline'
 import StaleEntriesNotice from '@/components/StaleEntriesNotice'
 import {
   ApiError,
   atsReportPath,
   checkJobListingFreshness,
   deleteJobListing,
+  applicationPackageUrl,
   generationFileUrl,
   getJobListing,
   isConflict,
@@ -30,6 +33,8 @@ import {
   resolveJobListing,
   correctJobListing,
   setJobListingArchived,
+  addApplicationContact,
+  deleteApplicationContact,
   updateApplicationContact,
   updateApplicationFollowUp,
   updateApplicationInterviews,
@@ -37,14 +42,17 @@ import {
   updateApplicationCloseReason,
   updateApplicationStatus,
 } from '@/api/client'
+import { CLOSE_REASON_LABELS } from '@/api/types'
+import { statusLabel } from '@/lib/applicationStatus'
 import type {
   ApplicationMethod,
   ApplicationStatus,
   CloseReason,
-  Contact,
+  ContactInput,
   GenerationRecord,
   Interview,
   JobListingWithApplication,
+  SameCompanyListing,
   Priority,
 } from '@/api/types'
 import { GENERATION_FILES_GONE_NOTE, useGenerationOnDisk } from '@/components/useGenerationOnDisk'
@@ -160,7 +168,7 @@ export default function JobListingDetailPage() {
   const navigate = useNavigate()
   const backTo = backTarget(location.state)
 
-  const [record, setRecord] = useState<JobListingWithApplication | null>(null)
+  const [record, setRecord] = useState<(JobListingWithApplication & { sameCompany?: SameCompanyListing[] }) | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [notFound, setNotFound] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -292,8 +300,18 @@ export default function JobListingDetailPage() {
     setRecord((prev) => (prev ? { ...prev, application: updated } : prev))
   }
 
-  async function handleContactChange(contact: Contact) {
-    const updated = await updateApplicationContact(id, contact, application.version)
+  async function handleContactAdd(contact: ContactInput) {
+    const updated = await addApplicationContact(id, contact, application.version)
+    setRecord((prev) => (prev ? { ...prev, application: updated } : prev))
+  }
+
+  async function handleContactUpdate(contactId: string, contact: ContactInput) {
+    const updated = await updateApplicationContact(id, contactId, contact, application.version)
+    setRecord((prev) => (prev ? { ...prev, application: updated } : prev))
+  }
+
+  async function handleContactDelete(contactId: string) {
+    const updated = await deleteApplicationContact(id, contactId, application.version)
     setRecord((prev) => (prev ? { ...prev, application: updated } : prev))
   }
 
@@ -301,7 +319,8 @@ export default function JobListingDetailPage() {
     setActionError(null)
     setResolving(true)
     try {
-      setRecord(await resolveJobListing(id))
+      const resolved = await resolveJobListing(id)
+      setRecord((prev) => ({ ...resolved, sameCompany: prev?.sameCompany }))
     } catch (err) {
       setActionError(errorMessage(err))
     } finally {
@@ -414,6 +433,20 @@ export default function JobListingDetailPage() {
         </div>
       </div>
 
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <Button asChild size="lg" className="min-h-11">
+          <Link to={`/jobs/${jobListing.id}/generate`}>{generations.length ? 'Regenerate CV' : 'Generate CV'}</Link>
+        </Button>
+        <div role="group" aria-label="More actions" className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" className="min-h-11" onClick={handleArchiveToggle} disabled={archiving || deleting}>
+            {jobListing.archived ? 'Unarchive' : 'Archive'}
+          </Button>
+          <Button variant="outline" className="min-h-11" onClick={() => setDeleteOpen(true)} disabled={deleting}>
+            Delete
+          </Button>
+        </div>
+      </div>
+
       {conflict && (
         <ConflictAlert
           record={conflict.record}
@@ -485,10 +518,15 @@ export default function JobListingDetailPage() {
         )}
         <FollowUpEditor followUpAt={application.followUpAt} onSave={handleFollowUpChange} onReload={reloadRecord} />
         <InterviewEditor interviews={application.interviews ?? []} onSave={handleInterviewsChange} onReload={reloadRecord} />
-        <ApplyGuidance jobListing={jobListing} application={application} onSaveContact={handleContactChange}
+        <ApplyGuidance jobListing={jobListing} application={application} onAddContact={handleContactAdd}
+          onUpdateContact={handleContactUpdate} onDeleteContact={handleContactDelete}
           onReload={reloadRecord}
         />
       </section>
+
+      <CoverageSection jobListingId={jobListing.id} />
+
+      <StatusTimeline application={application} />
 
       <ApplicationNotes
         applicationId={application.id}
@@ -498,12 +536,36 @@ export default function JobListingDetailPage() {
         onReload={reloadRecord}
       />
 
+      {record.sameCompany && record.sameCompany.length > 0 && (
+        <section className="mt-6" aria-labelledby="same-company-heading">
+          <h2 id="same-company-heading" className="mt-0 mb-2">
+            Other applications at this company
+          </h2>
+          <ul className="m-0 flex flex-col gap-1 pl-5">
+            {record.sameCompany.map((other) => (
+              <li key={other.jobListingId}>
+                <Link to={`/jobs/${other.jobListingId}`}>{other.title || 'Untitled role'}</Link>
+                {' — '}
+                {statusLabel[other.status]}
+                {other.closeReason && ` (${CLOSE_REASON_LABELS[other.closeReason]})`}
+                {other.archived && ' · archived'}
+                {other.statusUpdatedAt && ` · since ${formatDate(other.statusUpdatedAt)}`}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section className="mt-6">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h2 className="my-0">Generations</h2>
-          <Button asChild size="sm" variant="outline">
-            <Link to={`/jobs/${jobListing.id}/generate`}>{generations.length ? 'Regenerate CV' : 'Generate CV'}</Link>
-          </Button>
+          {generations.length > 0 && (
+            <Button asChild variant="outline" size="sm">
+              <a href={applicationPackageUrl(application.id)} download>
+                Download package
+              </a>
+            </Button>
+          )}
         </div>
         {generations.length === 0 ? (
           <p className="text-sm text-muted-foreground">No Generations yet.</p>
@@ -538,15 +600,6 @@ export default function JobListingDetailPage() {
           </div>
         </section>
       )}
-
-      <div className="mt-6 flex justify-end gap-2">
-        <Button variant="outline" onClick={handleArchiveToggle} disabled={archiving || deleting}>
-          {jobListing.archived ? 'Unarchive' : 'Archive'}
-        </Button>
-        <Button variant="outline" onClick={() => setDeleteOpen(true)} disabled={deleting}>
-          Delete
-        </Button>
-      </div>
 
       <AlertDialog open={deleteOpen} onOpenChange={(open) => !deleting && setDeleteOpen(open)}>
         <AlertDialogContent>

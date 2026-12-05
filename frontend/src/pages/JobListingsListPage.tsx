@@ -24,6 +24,7 @@ import type {
 } from '@/api/types'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { statusLabel } from '@/lib/applicationStatus'
@@ -32,6 +33,14 @@ import type { JobListingDetailLocationState } from '@/pages/JobListingDetailPage
 
 const ALL_STATUSES_VALUE = 'all'
 const ALL_PRIORITIES_VALUE = 'all'
+const DEFAULT_STALE_DAYS = 30
+const DAY_MS = 24 * 60 * 60 * 1000
+
+// Only a Job Listing still active with its Application at Saved can be
+// archived in bulk (issue #303): started applications are archived one by one.
+function isBulkSelectable(row: JobListingSummaryWithApplication): boolean {
+  return !row.jobListing.archived && row.application.status === 'saved'
+}
 
 type RALSortChoice = 'none' | 'asc' | 'desc'
 
@@ -45,6 +54,13 @@ const ARCHIVED_VIEW_LABELS: Record<ArchivedView, string> = {
   all: 'All',
 }
 const ARCHIVED_VIEWS = Object.keys(ARCHIVED_VIEW_LABELS) as ArchivedView[]
+
+type JobTab = 'active' | 'high' | 'archived'
+const JOB_TABS: { id: JobTab; label: string }[] = [
+  { id: 'active', label: 'Active' },
+  { id: 'high', label: 'High priority' },
+  { id: 'archived', label: 'Archived' },
+]
 
 export default function JobListingsListPage() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -62,6 +78,13 @@ export default function JobListingsListPage() {
   // list was loaded (issue #89).
   const [conflict, setConflict] = useState<{ record: string; action: 'change' } | null>(null)
   const [reloading, setReloading] = useState(false)
+  // Bulk archive (issue #303): the selected Job Listing ids, the days
+  // threshold of the quick "Saved for over N days" selection and the outcome.
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [staleDays, setStaleDays] = useState(String(DEFAULT_STALE_DAYS))
+  const [bulkArchiving, setBulkArchiving] = useState(false)
+  const [bulkResult, setBulkResult] = useState<string | null>(null)
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   // The archived view lives in the URL like the filters below (issue #98,
   // story 5), but is not one of them: Clear filters leaves it in place, since
@@ -96,6 +119,20 @@ export default function JobListingsListPage() {
   const priorityFilter: Priority | '' = priorityParam && PRIORITIES.includes(priorityParam) ? priorityParam : ''
   const prioritySort = searchParams.get('prioritySort') === '1'
   const hasActiveFilter = Boolean(priorityFilter || statusFilter || companyFilter || queryFilter || savedFromFilter || savedToFilter)
+
+  // The tabs are shortcuts over the archived view and the priority filter.
+  const activeTab: JobTab | null =
+    archivedView === 'only' ? 'archived' : archivedView === 'exclude' ? (priorityFilter === 'high' ? 'high' : priorityFilter ? null : 'active') : null
+  function selectTab(tab: JobTab) {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      if (tab === 'archived') next.set('archived', 'only')
+      else next.delete('archived')
+      if (tab === 'high') next.set('priority', 'high')
+      else next.delete('priority')
+      return next
+    })
+  }
 
   function setFilter(key: 'status' | 'priority' | 'company' | 'location' | 'q' | 'savedFrom' | 'savedTo', value: string) {
     setSearchParams((prev) => {
@@ -146,6 +183,20 @@ export default function JobListingsListPage() {
   const appliedRALMax = searchParams.get('ralMax') ?? ''
   const appliedRALCurrency = searchParams.get('ralCurrency') ?? ''
   const hasAppliedRALFilter = Boolean(appliedRALMin || appliedRALMax)
+  // Filters · N counts what the panel holds: the tabs show their own state.
+  const filterCount = [
+    statusFilter,
+    priorityFilter && activeTab !== 'high' ? priorityFilter : '',
+    companyFilter,
+    locationFilter,
+    savedFromFilter,
+    savedToFilter,
+    archivedView === 'all' ? 'all' : '',
+    prioritySort ? 'sort' : '',
+    ralSort !== 'none' ? ralSort : '',
+    hasAppliedRALFilter ? 'ral' : '',
+  ].filter(Boolean).length
+
   const [ralMinInput, setRalMinInput] = useState(appliedRALMin)
   const [ralMaxInput, setRalMaxInput] = useState(appliedRALMax)
   const [ralCurrency, setRalCurrency] = useState(appliedRALCurrency || 'EUR')
@@ -371,6 +422,77 @@ export default function JobListingsListPage() {
     }
   }
 
+  function toggleSelected(jobListingId: string, on: boolean) {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (on) next.add(jobListingId)
+      else next.delete(jobListingId)
+      return next
+    })
+  }
+
+  // Selects every Saved row whose Status has not moved for more than N days
+  // (statusUpdatedAt, falling back to savedAt for a record that has none).
+  function handleSelectStale() {
+    const days = Number(staleDays)
+    if (!Number.isFinite(days) || days < 0) return
+    const cutoff = Date.now() - days * DAY_MS
+    const ids = (listings ?? [])
+      .filter(isBulkSelectable)
+      .filter((l) => new Date(l.application.statusUpdatedAt ?? l.jobListing.savedAt).getTime() < cutoff)
+      .map((l) => l.jobListing.id)
+    setBulkResult(ids.length === 0 ? `No Saved Job Listings older than ${days} days.` : null)
+    setSelected(new Set(ids))
+  }
+
+  // Archives the selected rows one after the other, each with its own
+  // version token: a row refused with 409 or failing does not stop the rest,
+  // and stays selected.
+  async function handleBulkArchive() {
+    const ids = (listings ?? []).filter((l) => selected.has(l.jobListing.id) && isBulkSelectable(l)).map((l) => l.jobListing.id)
+    if (ids.length === 0) return
+    setArchiveError(null)
+    setConflict(null)
+    setBulkResult(null)
+    setBulkArchiving(true)
+    const done: string[] = []
+    let conflicts = 0
+    let failures = 0
+    let lastFailure = ''
+    for (const id of ids) {
+      try {
+        await setJobListingArchived(id, true, findListing(id)?.jobListing.version)
+        done.push(id)
+      } catch (err) {
+        if (isConflict(err)) {
+          conflicts++
+        } else {
+          failures++
+          lastFailure = err instanceof Error ? err.message : String(err)
+        }
+      }
+    }
+    if (done.length > 0) {
+      const doneSet = new Set(done)
+      setListings((prev) => {
+        if (!prev) return prev
+        if (archivedView === 'all') {
+          return prev.map((l) => (doneSet.has(l.jobListing.id) ? { ...l, jobListing: { ...l.jobListing, archived: true } } : l))
+        }
+        return archivedView === 'only' ? prev : prev.filter((l) => !doneSet.has(l.jobListing.id))
+      })
+      setSelected((prev) => new Set([...prev].filter((id) => !doneSet.has(id))))
+    }
+    if (conflicts > 0) setConflict({ record: 'Job Listing', action: 'change' })
+    if (failures > 0) setArchiveError(lastFailure)
+    const skipped = conflicts + failures
+    setBulkResult(
+      `Archived ${done.length} Job Listing${done.length === 1 ? '' : 's'}` +
+        (skipped > 0 ? `, ${skipped} not archived.` : '.'),
+    )
+    setBulkArchiving(false)
+  }
+
   if (error)
     return (
       <p role="alert" className="font-medium text-destructive">
@@ -426,134 +548,164 @@ export default function JobListingsListPage() {
         </p>
       )}
 
-      <div className="sticky top-0 z-10 mb-4 flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card/95 p-3 backdrop-blur">
-        <div className="flex flex-col gap-1">
-          <label htmlFor="filter-archived" className="text-xs font-medium text-muted-foreground">
-            Show
-          </label>
-          <Select value={archivedView} onValueChange={(value) => setArchivedView(value as ArchivedView)}>
-            <SelectTrigger id="filter-archived" size="sm" className="w-32">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {ARCHIVED_VIEWS.map((view) => (
-                <SelectItem key={view} value={view}>
-                  {ARCHIVED_VIEW_LABELS[view]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+      <div className="mb-3">
+        <label htmlFor="filter-search" className="sr-only">
+          Search
+        </label>
+        <Input
+          id="filter-search"
+          className="h-11 w-full sm:max-w-md"
+          placeholder="Search title, company or description"
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+        />
+      </div>
+
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <div role="tablist" aria-label="Job Listings view" className="flex gap-1 rounded-xl border border-border bg-card p-1">
+          {JOB_TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === t.id}
+              onClick={() => selectTab(t.id)}
+              className={`min-h-11 rounded-lg px-3 text-sm font-medium ${
+                activeTab === t.id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="filter-status" className="text-xs font-medium text-muted-foreground">
-            Status
-          </label>
-          <Select
-            value={statusFilter || ALL_STATUSES_VALUE}
-            onValueChange={(value) => setFilter('status', value === ALL_STATUSES_VALUE ? '' : value)}
-          >
-            <SelectTrigger id="filter-status" size="sm" className="w-40">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL_STATUSES_VALUE}>All statuses</SelectItem>
-              {(Object.keys(statusLabel) as ApplicationStatus[]).map((status) => (
-                <SelectItem key={status} value={status}>
-                  {statusLabel[status]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="filter-priority" className="text-xs font-medium text-muted-foreground">
-            Priority
-          </label>
-          <Select
-            value={priorityFilter || ALL_PRIORITIES_VALUE}
-            onValueChange={(value) => setFilter('priority', value === ALL_PRIORITIES_VALUE ? '' : value)}
-          >
-            <SelectTrigger id="filter-priority" size="sm" className="w-36">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL_PRIORITIES_VALUE}>All priorities</SelectItem>
-              {PRIORITIES.map((p) => (
-                <SelectItem key={p} value={p}>
-                  {PRIORITY_LABELS[p]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="filter-search" className="text-xs font-medium text-muted-foreground">
-            Search
-          </label>
-          <Input
-            id="filter-search"
-            className="h-9 w-56"
-            placeholder="Title, company or description"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="filter-company" className="text-xs font-medium text-muted-foreground">
-            Company
-          </label>
-          <Input
-            id="filter-company"
-            className="h-9 w-48"
-            placeholder="e.g. acme"
-            value={companyFilter}
-            onChange={(e) => setFilter('company', e.target.value)}
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="filter-location" className="text-xs font-medium text-muted-foreground">
-            Location
-          </label>
-          <Input
-            id="filter-location"
-            className="h-9 w-48"
-            placeholder="e.g. Milan, or Remote"
-            value={locationFilter}
-            onChange={(e) => setFilter('location', e.target.value)}
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="filter-saved-from" className="text-xs font-medium text-muted-foreground">
-            Saved from
-          </label>
-          <Input
-            id="filter-saved-from"
-            type="date"
-            className="h-9"
-            value={savedFromFilter}
-            onChange={(e) => setFilter('savedFrom', e.target.value)}
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="filter-saved-to" className="text-xs font-medium text-muted-foreground">
-            Saved to
-          </label>
-          <Input
-            id="filter-saved-to"
-            type="date"
-            className="h-9"
-            value={savedToFilter}
-            onChange={(e) => setFilter('savedTo', e.target.value)}
-          />
-        </div>
+        <Button
+          variant="outline"
+          className="min-h-11"
+          aria-expanded={filtersOpen}
+          aria-controls="filters-panel"
+          onClick={() => setFiltersOpen((o) => !o)}
+        >
+          Filters · {filterCount}
+        </Button>
         {hasActiveFilter && (
-          <Button size="sm" variant="ghost" onClick={clearFilters}>
+          <Button variant="ghost" className="min-h-11" onClick={clearFilters}>
             Clear filters
           </Button>
         )}
       </div>
 
-      <div className="mb-4 flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-3">
+      {filtersOpen && (
+        <div id="filters-panel" className="mb-4 flex flex-col gap-3 rounded-xl border border-border bg-card p-3">
+          <div className="flex flex-wrap items-end gap-3">
+          <div className="flex flex-col gap-1">
+            <label htmlFor="filter-archived" className="text-xs font-medium text-muted-foreground">
+              Show
+            </label>
+            <Select value={archivedView} onValueChange={(value) => setArchivedView(value as ArchivedView)}>
+              <SelectTrigger id="filter-archived" size="sm" className="w-32">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {ARCHIVED_VIEWS.map((view) => (
+                  <SelectItem key={view} value={view}>
+                    {ARCHIVED_VIEW_LABELS[view]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="filter-status" className="text-xs font-medium text-muted-foreground">
+              Status
+            </label>
+            <Select
+              value={statusFilter || ALL_STATUSES_VALUE}
+              onValueChange={(value) => setFilter('status', value === ALL_STATUSES_VALUE ? '' : value)}
+            >
+              <SelectTrigger id="filter-status" size="sm" className="w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_STATUSES_VALUE}>All statuses</SelectItem>
+                {(Object.keys(statusLabel) as ApplicationStatus[]).map((status) => (
+                  <SelectItem key={status} value={status}>
+                    {statusLabel[status]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="filter-priority" className="text-xs font-medium text-muted-foreground">
+              Priority
+            </label>
+            <Select
+              value={priorityFilter || ALL_PRIORITIES_VALUE}
+              onValueChange={(value) => setFilter('priority', value === ALL_PRIORITIES_VALUE ? '' : value)}
+            >
+              <SelectTrigger id="filter-priority" size="sm" className="w-36">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_PRIORITIES_VALUE}>All priorities</SelectItem>
+                {PRIORITIES.map((p) => (
+                  <SelectItem key={p} value={p}>
+                    {PRIORITY_LABELS[p]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="filter-company" className="text-xs font-medium text-muted-foreground">
+              Company
+            </label>
+            <Input
+              id="filter-company"
+              className="h-9 w-48"
+              placeholder="e.g. acme"
+              value={companyFilter}
+              onChange={(e) => setFilter('company', e.target.value)}
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="filter-location" className="text-xs font-medium text-muted-foreground">
+              Location
+            </label>
+            <Input
+              id="filter-location"
+              className="h-9 w-48"
+              placeholder="e.g. Milan, or Remote"
+              value={locationFilter}
+              onChange={(e) => setFilter('location', e.target.value)}
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="filter-saved-from" className="text-xs font-medium text-muted-foreground">
+              Saved from
+            </label>
+            <Input
+              id="filter-saved-from"
+              type="date"
+              className="h-9"
+              value={savedFromFilter}
+              onChange={(e) => setFilter('savedFrom', e.target.value)}
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="filter-saved-to" className="text-xs font-medium text-muted-foreground">
+              Saved to
+            </label>
+            <Input
+              id="filter-saved-to"
+              type="date"
+              className="h-9"
+              value={savedToFilter}
+              onChange={(e) => setFilter('savedTo', e.target.value)}
+            />
+          </div>
+          </div>
+      <div className="flex flex-wrap items-end gap-3 border-t border-border pt-3">
         <Button
           size="sm"
           variant={prioritySort ? 'default' : 'outline'}
@@ -651,6 +803,47 @@ export default function JobListingsListPage() {
         )}
       </div>
 
+      {archivedView !== 'only' && (
+        <div className="flex flex-wrap items-end gap-3 border-t border-border pt-3">
+          <div className="flex flex-col gap-1">
+            <label htmlFor="stale-days" className="text-xs font-medium text-muted-foreground">
+              Saved for over (days)
+            </label>
+            <Input
+              id="stale-days"
+              type="number"
+              min={0}
+              inputMode="numeric"
+              className="h-9 w-24"
+              value={staleDays}
+              onChange={(e) => setStaleDays(e.target.value)}
+            />
+          </div>
+          <Button size="sm" variant="outline" onClick={handleSelectStale}>
+            Select Saved for over {staleDays || '…'} days
+          </Button>
+          <Button
+            size="sm"
+            onClick={handleBulkArchive}
+            disabled={bulkArchiving || selected.size === 0}
+          >
+            Archive selected ({selected.size})
+          </Button>
+          {selected.size > 0 && (
+            <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
+              Clear selection
+            </Button>
+          )}
+          {bulkResult && (
+            <p role="status" className="text-sm font-medium">
+              {bulkResult}
+            </p>
+          )}
+        </div>
+      )}
+        </div>
+      )}
+
       {listings.length === 0 && (hasActiveFilter || hasAppliedRALFilter) && (
         <p>No Job Listings match the current filters.</p>
       )}
@@ -678,6 +871,14 @@ export default function JobListingsListPage() {
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-2">
+                  {isBulkSelectable({ jobListing, application }) && (
+                    <Checkbox
+                      aria-label={`Select ${jobListingHeading(jobListing)}`}
+                      checked={selected.has(jobListing.id)}
+                      disabled={bulkArchiving}
+                      onCheckedChange={(on) => toggleSelected(jobListing.id, on === true)}
+                    />
+                  )}
                   {jobListing.logo && (
                     <img
                       src={jobListingLogoUrl(jobListing.id)}

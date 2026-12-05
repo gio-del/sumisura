@@ -36,6 +36,7 @@ deadline.
 | `POST /api/auth/session` | Exchanges `{"token"}`, or `{"username", "password"}` where those are set, for an HttpOnly access cookie. Ungated. |
 | `DELETE /api/auth/session` | Clears the access cookie (signs this browser out). Ungated. |
 | `GET /api/export` | Downloads a full backup as a zip: `profile.yaml`, `experience/`, `projects/` and `cover-letter-snippets/` plus your Job Listings, Applications and Pending Captures (anything absent is omitted). `?scope=tracking` leaves the Master Data out and returns only `jobs/`, `applications/` and `pending-captures/`; any other `scope` is a 400. |
+| `GET /api/setup-check` | Read-only installation check: a list of items (`id`, `status` of `ok`, `missing` or `notNeeded`, `required`, `hint`) and `ready`, false when a required item is missing. Covers typst at the pinned version, the Claude key (reported as set or not, never its value), `data/profile.yaml`, at least one Entry, `template/`, a writable `output/`, the optional Python and prose clean-up skill, and LAN mode's token. Makes no network call and no Claude call. The app shows it as the Installation page. |
 | `GET /api/usage` | Claude API usage and estimated cost, per Generation and in total. |
 
 ## Master Data
@@ -44,7 +45,8 @@ deadline.
 |---|---|
 | `GET /api/master-data/profile` | The profile (`profile.yaml`). `404` until one exists. |
 | `PUT /api/master-data/profile` | Replaces the profile. |
-| `GET /api/master-data/entries` | Every Entry (experience and projects). |
+| `GET /api/master-data/entries` | Every readable Entry (experience and projects); a file that cannot be read is skipped and named by `/entries/problems`. |
+| `GET /api/master-data/entries/problems` | The Entry files the list skipped because they could not be read (broken frontmatter), as `[{file, reason}]` — empty when all are valid. The Master Data page shows them as a warning; the files are never modified. |
 | `POST /api/master-data/entries` | Creates an Entry. |
 | `GET /api/master-data/entries/{id...}` | One Entry, by its path-like id (e.g. `experience/acme`). |
 | `PUT /api/master-data/entries/{id...}` | Replaces an Entry. |
@@ -73,9 +75,10 @@ deadline.
 | `OPTIONS /api/job-listings/from-extension` | CORS preflight for the extension capture. Ungated. |
 | `POST /api/job-listings/capture-lookup` | Whether a posting is tracked, and what else you track at that company. Read-only, no Claude call. |
 | `OPTIONS /api/job-listings/capture-lookup` | CORS preflight for the lookup. Ungated. |
-| `GET /api/job-listings/{id}` | One Job Listing, with its full Job Description, and its Application. |
+| `GET /api/job-listings/{id}` | One Job Listing, with its full Job Description, and its Application, plus `sameCompany`: the other Job Listings at the same company (`jobListingId`, `title`, `status`, `closeReason`, `statusUpdatedAt`, `archived`), archived ones included. |
 | `PATCH /api/job-listings/{id}` | Corrects the Job Title, Company, Location or RAL Range, or sets the priority. Honours `If-Match`. |
 | `DELETE /api/job-listings/{id}` | Deletes a Job Listing and its Application. |
+| `GET /api/job-listings/{id}/coverage` | How far your Master Data covers this Job Listing's Job Description: `covered` (each term with the `entryIds` of the Entries whose Tags or text carry it) and `uncovered` (terms no Entry carries). Same matching as the Gaps report, applied to one listing with no recurrence threshold. Read-only, no Claude call; 404 for an unknown id. |
 | `GET /api/job-listings/{id}/logo` | The Company Logo image, when one was downloaded. |
 | `POST /api/job-listings/{id}/resolve` | Retries whichever of RAL Range and Application Method is still Unresolved. Calls Claude. |
 | `POST /api/job-listings/{id}/suggest-contact` | Researches a Contact to suggest. Writes nothing. Calls Claude. |
@@ -217,18 +220,22 @@ This gate is on the extension route only. `POST /api/job-listings` and the ATS b
 | Route | What it does |
 |---|---|
 | `GET /api/applications` | Every Application, grouped by Status. Takes the same `archived` parameter. |
+| `GET /api/today` | The read-only Today view: `followUps` (open Applications whose follow-up day is today or past), `interviews` (those in the next 7 days, soonest first), `stale` (open Applications with no follow-up day idle past the 14-day threshold) and, for "to look at", `trackedBoards` and `pendingCaptures` counts, plus `newListings` (new postings found at the boards' last checks and not saved since) and `lastBoardCheck` (time of the latest check), both omitted until a check is stored. Rejected, Withdrawn and Offer Applications and archived Job Listings never appear. Reads stored records only: no board is fetched and Claude is not called. |
 | `GET /api/applications/stats` | The funnel and time-in-stage statistics, plus `closeReasons`: how many Applications carry each close reason, zero counts included. |
-| `GET /api/applications/export.csv` | Downloads one row per Application, archived ones included, as a UTF-8 CSV with a BOM for spreadsheets. Notes and contact are left out; a `close_reason` column holds the close reason; cells a spreadsheet would read as a formula get a leading apostrophe. |
+| `GET /api/applications/{id}/package.zip` | Downloads a zip of the files to send: the CV and, if the latest recorded Generation has one, the Cover Letter, named `<Profile-Name>-CV.pdf` and `<Profile-Name>-Lettera.pdf` (the name comes from `profile.yaml`, reduced to letters, digits and hyphens; without a profile name, `CV.pdf` and `Lettera.pdf`). 404 when the Application is unknown, has no Generation, or its files are no longer in `output/`. |
+| `GET /api/applications/export.csv` | Downloads one row per Application, archived ones included, as a UTF-8 CSV with a BOM for spreadsheets. Notes are left out; a `contacts` column lists every contact as `Name <email> (role) phone-or-link`, separated by `;`; a `close_reason` column holds the close reason; cells a spreadsheet would read as a formula get a leading apostrophe. |
 | `GET /api/applications/follow-ups.ics` | Downloads an iCalendar file with one all-day event per open Application (not Rejected, Withdrawn or Offer, not archived) that has a follow-up date, plus one timed event per future interview. Each event has a stable UID, so importing it again updates rather than duplicates. |
 | `GET /api/applications/offers` | The Applications in Offer, newest offer first, with Location, RAL Range, the date of the offer and the latest Notes. Archived Job Listings are left out. |
 | `PATCH /api/applications/{id}/status` | Moves the Application to another Status. An optional `closeReason` (`no-response`, `rejected-after-screening`, `rejected-after-interview`, `salary-mismatch`, `position-closed`, `other`) is accepted only when moving to Rejected or Withdrawn, else 400; moving to any other Status clears it. Honours `If-Match`. Carries CORS headers, for the browser extension's card. |
 | `OPTIONS /api/applications/{id}/status` | CORS preflight for that move. Ungated. |
 | `PATCH /api/applications/{id}/method` | Corrects the Application Method. |
-| `PATCH /api/applications/{id}/contact` | Corrects the Contact. |
+| `POST /api/applications/{id}/contacts` | Adds a Contact (`{"name": "…", "email": "…", "role": "recruiter", "detail": "…"}`): `email` is required, `role` is `recruiter`, `manager`, `referral` or `other` (default `other`), `name` and `detail` (a phone number or link) are optional. The server assigns the `id`. Returns 201 with the Application. Honours `If-Match`. |
+| `PATCH /api/applications/{id}/contacts/{contactId}` | Replaces one Contact's fields (same body as the add). 404 for an unknown `contactId`. Honours `If-Match`. |
+| `DELETE /api/applications/{id}/contacts/{contactId}` | Removes one Contact. 404 for an unknown `contactId`. Honours `If-Match`. |
 | `PATCH /api/applications/{id}/close-reason` | Sets the close reason of a Rejected or Withdrawn Application (`{"closeReason": "salary-mismatch"}`) or clears it (empty string). 400 for any other Status or an unknown value. Honours `If-Match`. |
 | `PATCH /api/applications/{id}/interviews` | Replaces the interviews (`{"interviews": [{"at": "YYYY-MM-DDTHH:MM", "note": "…", "location": "…"}]}`, `note` and `location` optional) or clears them (empty list). `at` is local date and time. Stored soonest first; a bad `at` is 400. Honours `If-Match`. |
 | `PATCH /api/applications/{id}/follow-up` | Sets the follow-up day (`{"followUpAt": "YYYY-MM-DD"}`) or clears it (empty string). Honours `If-Match`. |
-| `GET /api/applications/{id}/mailto` | A `mailto:` link drafting an email to the Contact. |
+| `GET /api/applications/{id}/mailto` | A `mailto:` link drafting an email to a Contact: the one named by `?contactId=` (404 if unknown), else the first recruiter, else the first of the list. 400 when the Application has no Contact. |
 | `POST /api/applications/{id}/generations` | Records a rendered Generation in the Application's history. The skill uses this too. |
 | `POST /api/applications/{id}/notes` | Adds a Note. |
 | `PATCH /api/applications/{id}/notes/{noteId}` | Edits a Note. |
@@ -238,10 +245,11 @@ This gate is on the extension route only. `POST /api/job-listings` and the ATS b
 
 | Route | What it does |
 |---|---|
-| `POST /api/generations` | Runs Selection, Rewrite and the Cover Letter draft for a Job Description (or Default Mode). Calls Claude. |
+| `POST /api/generations` | Runs Selection, Rewrite and the Cover Letter draft for a Job Description (or Default Mode). Optional `basedOn` is the slug of an approved Generation (one recorded against an Application, with a readable `selection.json`) to start from; the response's `basedOn` echoes it. `400` for an unknown, unrecorded or selection-less slug. The result also carries `jobTerms.missing`: the Job Description's recurring terms (named at least twice) absent from the generated CV and Cover Letter, each with the `entryIds` of unselected Entries that contain it. Advisory, computed locally. Calls Claude. |
 | `POST /api/generations/preview` | Selection only, to preview which Entries would be used. Calls Claude. |
 | `POST /api/generations/render` | Renders the approved text to PDF with Typst and returns the page count and ATS Reports. Pass `jobDescription` for term coverage. |
 | `GET /api/generations` | Every CV generated so far, and whether its files are still under `output/`. |
+| `GET /api/generations/disk-usage` | With optional `?olderThanDays=` (default `90`): the total bytes of `output/` and, per Generation directory, `bytes`, `createdAt`, the `applicationId` (absent when no record claims it) and `superseded`. A Generation is `superseded` when it is not the latest of its Application, or when its Application has been Rejected/Withdrawn for more than `olderThanDays` days; the latest Generation of an open Application and unrecorded directories never are. Read-only: delete through `DELETE /api/generations/{slug}`. `400` for a malformed `olderThanDays`. |
 | `GET /api/generations/compare` | With `?a=<slug>&b=<slug>`: The read-only textual difference between two Generations' `output/` directories: Entries only in one of them (by title), rewritten bullets that differ, Tag Row changes, the summary and the cover letter. A Generation without a readable `selection.json` (legacy) reports `selectionAvailable: false` and no selection-derived differences. `400` for a malformed slug, `404` when either directory is missing. Never calls Claude. |
 | `GET /api/generations/{slug}/ats-report` | The Generation's ATS Reports (CV and cover letter), from its record or from `output/`. `404` when none was kept. |
 | `GET /api/generations/{slug}/{file}` | One of a Generation's files, e.g. `cv.pdf`. |

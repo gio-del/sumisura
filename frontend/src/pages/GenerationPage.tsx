@@ -3,9 +3,11 @@ import { Link, useParams } from 'react-router-dom'
 import BulletDiff from '@/components/BulletDiff'
 import ParsabilityBadge from '@/components/ParsabilityBadge'
 import RALBadge from '@/components/RALBadge'
+import SnippetForm from '@/components/SnippetForm'
 import {
   atsReportPath,
   createGeneration,
+  listGenerations,
   generationFileUrl,
   getJobListing,
   getProfile,
@@ -22,7 +24,9 @@ import type {
   GenerationUsage,
   GroundednessFlag,
   GroundednessResult,
+  JobTermCheck,
   JobListing,
+  IndexedGeneration,
   Profile,
   RALRange,
   RenderResult,
@@ -98,6 +102,27 @@ interface EditableEntry {
   included: boolean
   bullets: EditableBullet[]
   tags?: string[]
+  // Added by the owner from the Entries Selection left out (issue #319).
+  added?: boolean
+}
+
+// MAX_BULLETS_ONE_PAGE is a rough count past which a CV rarely stays on one
+// page; it only drives a warning, the page-count check stays the real verdict.
+const MAX_BULLETS_ONE_PAGE = 14
+// MAX_ENTRY_TAGS mirrors generation.MaxEntryTags.
+const MAX_ENTRY_TAGS = 10
+
+// addedEntry is an Entry Selection left out, taken verbatim: original bullets
+// (so grounded by definition) and its first tags for the Tag Row.
+function addedEntry(entry: Entry): EditableEntry {
+  return {
+    entryId: entry.id,
+    reason: 'Added by you from your Master Data, bullets unchanged.',
+    included: true,
+    added: true,
+    bullets: (entry.bullets ?? []).map((b, i) => ({ sourceIndex: i, source: b, rewritten: b, included: true })),
+    tags: entry.tags.slice(0, MAX_ENTRY_TAGS),
+  }
 }
 
 function toEditable(entries: SelectedEntry[]): EditableEntry[] {
@@ -196,6 +221,10 @@ export default function GenerationPage() {
   const [mode, setMode] = useState<'default' | 'tailored' | null>(null)
   const [editable, setEditable] = useState<EditableEntry[] | null>(null)
   const [coverLetter, setCoverLetter] = useState<string | null>(null)
+  // The Cover Letter paragraph being saved as a Snippet, and the id of the
+  // Snippet it became (shown as confirmation).
+  const [snippetDraft, setSnippetDraft] = useState<string | null>(null)
+  const [savedSnippetId, setSavedSnippetId] = useState<string | null>(null)
   const [summary, setSummary] = useState<string | null>(null)
   const [headline, setHeadline] = useState<string | null>(null)
   const [employerRoles, setEmployerRoles] = useState<Record<string, string>>({})
@@ -206,6 +235,7 @@ export default function GenerationPage() {
   const [language, setLanguage] = useState<string | null>(null)
   const [languageChanging, setLanguageChanging] = useState(false)
   const [groundedness, setGroundedness] = useState<GroundednessResult | null>(null)
+  const [jobTerms, setJobTerms] = useState<JobTermCheck | null>(null)
   const [cleanup, setCleanup] = useState<CleanupResult | null>(null)
   const [slug, setSlug] = useState(jobListingId ?? 'default')
   const [rendering, setRendering] = useState(false)
@@ -215,12 +245,23 @@ export default function GenerationPage() {
   const [previewResult, setPreviewResult] = useState<GenerateResult | null>(null)
   const [previewLoading, setPreviewLoading] = useState(false)
   const [previewError, setPreviewError] = useState<string | null>(null)
+  const [approved, setApproved] = useState<IndexedGeneration[]>([])
+  const [basedOn, setBasedOn] = useState('')
 
   useEffect(() => {
     listEntries()
       .then((entries) => setEntriesById(new Map(entries.map((e) => [e.id, e]))))
       .catch(() => {
         // Labels fall back to raw entryIds if Master Data can't be loaded.
+      })
+  }, [])
+
+  useEffect(() => {
+    // Only Generations recorded against an Application are approved ones.
+    listGenerations()
+      .then((all) => setApproved(all.filter((g) => g.recorded)))
+      .catch(() => {
+        // No menu if the index can't be read; a Generation starts from scratch.
       })
   }, [])
 
@@ -245,6 +286,7 @@ export default function GenerationPage() {
         jobDescription: jobDescription.trim() || undefined,
         jobDescriptionUrl: jobDescriptionUrl.trim() || undefined,
         languageOverride,
+        basedOn: basedOn || undefined,
       })
       setMode(result.mode)
       setEditable(toEditable(result.selection.entries))
@@ -264,6 +306,7 @@ export default function GenerationPage() {
       setUsage(result.usage ?? null)
       setLanguage(result.language)
       setGroundedness(result.groundedness ?? null)
+      setJobTerms(result.jobTerms ?? null)
       setCleanup(result.cleanup ?? null)
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
@@ -336,6 +379,14 @@ export default function GenerationPage() {
     )
   }
 
+  function addEntry(entry: Entry) {
+    setEditable((prev) => (prev && !prev.some((e) => e.entryId === entry.id) ? [...prev, addedEntry(entry)] : prev))
+  }
+
+  function removeAddedEntry(entryId: string) {
+    setEditable((prev) => (prev ? prev.filter((e) => e.entryId !== entryId) : prev))
+  }
+
   async function handleRender() {
     if (!editable) return
     if (!SLUG_RE.test(slug)) {
@@ -400,6 +451,12 @@ export default function GenerationPage() {
     }
   }
 
+  const chosenIds = new Set((editable ?? []).map((e) => e.entryId))
+  const otherEntries = [...entriesById.values()].filter((e) => !chosenIds.has(e.id) && (e.bullets ?? []).length > 0)
+  const includedBullets = (editable ?? [])
+    .filter((e) => e.included)
+    .reduce((n, e) => n + e.bullets.filter((b) => b.included).length, 0)
+
   return (
     <>
       <h1>{jobListing ? `Generate a Tailored CV for ${jobListingHeading(jobListing)}` : 'Generate a Tailored CV'}</h1>
@@ -427,6 +484,28 @@ export default function GenerationPage() {
             />
           </Field>
         </FieldGroup>
+        {approved.length > 0 && (
+          <Field className="mt-4">
+            <FieldLabel htmlFor="based-on">Parti da una Generation precedente</FieldLabel>
+            <select
+              id="based-on"
+              className="w-full rounded-md border border-input bg-background px-2 py-1 text-sm"
+              value={basedOn}
+              onChange={(e) => setBasedOn(e.target.value)}
+            >
+              <option value="">Nessuna (da zero)</option>
+              {approved.map((g) => (
+                <option key={g.slug} value={g.slug}>
+                  {[g.company, g.jobTitle].filter(Boolean).join(' — ') || g.slug} ({g.createdAt.slice(0, 10)})
+                </option>
+              ))}
+            </select>
+            <p className="text-sm text-muted-foreground">
+              Selection and Rewrite use its approved Entries and bullets as a suggestion. Groundedness and Text
+              Review apply as always.
+            </p>
+          </Field>
+        )}
         <p>Leave both blank to run Default Mode (a general-purpose CV from your most representative Entries).</p>
         <div className="mt-6 flex gap-3">
           <Button onClick={() => handleStart()} disabled={loading}>
@@ -552,6 +631,25 @@ export default function GenerationPage() {
 
           {cleanup && <CleanupSummary cleanup={cleanup} />}
 
+          {(jobTerms?.missing ?? []).length > 0 && (
+            <div className="mb-4 rounded-xl border border-border bg-card p-5">
+              <h3>Job Description terms not in the CV</h3>
+              <p className="text-sm text-muted-foreground">
+                These terms recur in the Job Description but appear in neither the CV nor the Cover Letter. Informational
+                only; where an Entry Selection left out contains one, add it from Other Entries below.
+              </p>
+              <ul className="mt-3 flex flex-col gap-1 text-sm" aria-label="Job Description terms not in the CV">
+                {(jobTerms?.missing ?? []).map((m) => (
+                  <li key={m.term}>
+                    <span className="font-medium">{m.term}</span> ({m.count}×)
+                    {(m.entryIds ?? []).length > 0 &&
+                      ` — in ${(m.entryIds ?? []).map((id) => entryLabel(entriesById.get(id), id)).join(', ')}, not selected`}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {summary !== null && (
             <div className="mb-4 rounded-xl border border-border bg-card p-5">
               <h3>
@@ -572,6 +670,17 @@ export default function GenerationPage() {
                     {label}
                   </label>
                 </h3>
+                {entry.added && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="mt-2"
+                    onClick={() => removeAddedEntry(entry.entryId)}
+                  >
+                    Remove {label}
+                  </Button>
+                )}
                 <p className="mt-2 text-muted-foreground italic">{entry.reason}</p>
                 {entry.included && entry.tags && entry.tags.length > 0 && (
                   <p className="mt-2 flex flex-wrap gap-1" aria-label="Tags">
@@ -619,6 +728,30 @@ export default function GenerationPage() {
             )
           })}
 
+          {otherEntries.length > 0 && (
+            <div className="mb-4 rounded-xl border border-border bg-card p-5">
+              <h3>Other Entries</h3>
+              <p className="text-sm text-muted-foreground">
+                Selection left these out. Adding one includes its bullets exactly as written in your Master Data.
+              </p>
+              {includedBullets > MAX_BULLETS_ONE_PAGE && (
+                <p role="status" className="mt-2 text-sm">
+                  The CV may no longer fit on one page; the page check after rendering is the final word.
+                </p>
+              )}
+              <ul className="mt-3 flex flex-col gap-2" aria-label="Other Entries">
+                {otherEntries.map((other) => (
+                  <li key={other.id} className="flex items-center gap-3">
+                    <span className="flex-1">{entryLabel(other, other.id)}</span>
+                    <Button type="button" variant="outline" size="sm" onClick={() => addEntry(other)}>
+                      Add {entryLabel(other, other.id)}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {coverLetter !== null && (
             <div className="mb-4 rounded-xl border border-border bg-card p-5">
               <h3>
@@ -626,6 +759,47 @@ export default function GenerationPage() {
                 <GroundednessBadge flags={groundedness?.coverLetter ?? []} />
               </h3>
               <Textarea rows={12} value={coverLetter} onChange={(e) => setCoverLetter(e.target.value)} />
+              <ul className="mt-4 space-y-2" aria-label="Cover Letter paragraphs">
+                {coverLetter
+                  .split(/\n\s*\n/)
+                  .map((p) => p.trim())
+                  .filter(Boolean)
+                  .map((paragraph, i) => (
+                    <li key={i} className="flex items-start gap-3 text-sm">
+                      <span className="flex-1 text-muted-foreground">{paragraph}</span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setSavedSnippetId(null)
+                          setSnippetDraft(paragraph)
+                        }}
+                      >
+                        Save as snippet
+                      </Button>
+                    </li>
+                  ))}
+              </ul>
+              {savedSnippetId && (
+                <p role="status" className="mt-3 text-sm">
+                  Saved as Cover Letter Snippet <Link to={`/snippets/${savedSnippetId}`}>{savedSnippetId}</Link>.
+                </p>
+              )}
+              {snippetDraft !== null && (
+                <div className="mt-4 rounded-lg border border-border p-4">
+                  <h4>Save as Cover Letter Snippet</h4>
+                  <SnippetForm
+                    key={snippetDraft}
+                    initialBody={snippetDraft}
+                    onCancel={() => setSnippetDraft(null)}
+                    onCreated={(created) => {
+                      setSnippetDraft(null)
+                      setSavedSnippetId(created.id)
+                    }}
+                  />
+                </div>
+              )}
             </div>
           )}
 

@@ -50,6 +50,22 @@ contain the link. The response says what happened (`outcome`: `pending`,
 `already-pending`, `already-tracked`, or `job-listing` for an ATS link saved
 straight away) along with a ready-made `message`.
 
+## Today
+
+The app opens on **Today**, a read-only page that gathers what needs action
+without opening four others: **Follow-up** (Applications whose follow-up day is
+today or past), **Interviews** (the next 7 days, with date, time and
+Application), **Stalled** (Applications past the inactivity threshold) and
+**To look at** (the followed ATS boards and the captures waiting in To
+complete). A block with nothing in it is hidden, and when all are empty the
+page says so. Closed Applications (Rejected, Withdrawn, Offer) and archived
+Job Listings never show. The page only reads stored records: it does not fetch
+any board. Each time a followed board is checked (opening it in *Browse ATS
+Boards*) the app stores the listings found and when; *To look at* then shows
+how many of the new ones are not saved yet, with the time of the last check
+("12 new, checked at 9:30 AM"). Without a stored check it shows the number of
+followed boards. Master Data now lives at `/entries`.
+
 ## The Application
 
 Each Application carries:
@@ -60,7 +76,7 @@ Each Application carries:
 - an optional **follow-up date**, set from the Job Listing page
 - optional **interviews**: date and time, a short note (e.g. "technical with the CTO") and an address or link, added from the Job Listing page next to the follow-up. The Applications page shows the date of the next one
 - an optional **close reason** once it is rejected or withdrawn
-- a **contact**, which can be suggested for you and corrected by hand
+- **contacts**: as many as the process has (recruiter, hiring manager, referral, other), each with an email and an optional phone or link, added, edited and removed one by one from the Job Listing page; one can be suggested for you. The email draft goes to the first recruiter unless you pick another
 - every **Generation** produced for the job, with the model used and its cost
 - a **freshness** check: is the posting still live?
 
@@ -71,9 +87,14 @@ applications — nothing has moved for two weeks — to the top of their group.
 ones too (an `archived` column tells them apart), as a CSV for a spreadsheet:
 company, title, location, status, saved and last-status-change dates, salary
 range with currency and source, application method, URL and number of
-Generations. Notes and contacts are never included, so the file holds no
-third parties' personal data. Cells that start with `=`, `+`, `-` or `@` get a
+Generations, plus a `contacts` column with every contact. Notes are never included. Cells that start with `=`, `+`, `-` or `@` get a
 leading apostrophe so the spreadsheet does not run them as formulas.
+
+The Job Listing page shows a read-only **History** of the application: one line
+per status it has been through, with the date and the whole days spent there
+("for N days" for the current one), and the close reason beside a current
+Rejected or Withdrawn. It reads what is already stored, with no Claude call. An
+application saved before history was recorded shows its single Saved line.
 
 A **close reason** says why an application ended: no response, rejected after
 screening, rejected after the interview, salary mismatch, position closed, or
@@ -96,6 +117,14 @@ an outside service. Each event keeps the same UID, so importing again updates
 it. Every future interview of an open application is in the same file as a timed
 event (one hour, local time, "Interview: role @ company", with the note, the
 location and the link). In LAN mode the download goes through the normal sign-in.
+
+## Other applications at the same company
+
+A Job Listing's page shows an "Other applications at this company" panel when you track other roles there. Each row links to the listing and gives its title, current Status, the close reason if it ended, and when its Status last changed; archived listings are included and marked. Company names are compared ignoring case, punctuation and legal suffixes such as `S.p.A.` or `Inc`, so "Acme Inc." and "ACME" are one company while "Acme" and "Acmeron" are not. The panel never blocks anything and makes no Claude call; with no other listing it does not appear.
+
+## Coverage of your Master Data
+
+A Job Listing's page has a "Coverage" section, closed until you ask for it ("Show coverage"). It lists the words and word pairs of the Job Description that your Entries carry in their Tags or text, each with the Entries that cover it, and the ones no Entry carries, with a link to add an Entry. It uses the same matching as the Gaps report but on this one listing, with no recurrence threshold, so you can see before spending a Generation whether it is worth adding an Entry or a tag first. It makes no Claude call; with no Job Description or no Entries it says so instead of failing.
 
 ## Comparing Generations
 
@@ -170,6 +199,14 @@ to clear it; any other value is a `400`. `GET /api/job-listings` takes
 Archive a Job Listing to get it out of the default view without deleting
 anything. Archived listings still count in your statistics and can be brought
 back.
+
+To clean up the list in bulk, tick the checkbox on each row and press
+**Archive selected**, or press **Select Saved for over N days** (30 by default)
+to tick every listing whose Application has sat at Saved for longer than that.
+Only active listings whose Application is still at Saved have a checkbox; started
+applications are archived one at a time. Each listing is archived on its own, so a
+listing that changed on disk meanwhile is reported and skipped without stopping
+the rest. Use **Unarchive** under Show: Archived to restore.
 
 ## Your records are yours
 

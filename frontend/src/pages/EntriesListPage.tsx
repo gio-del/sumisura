@@ -1,19 +1,28 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { listEntries } from '@/api/client'
-import type { Entry } from '@/api/types'
+import { listEntries, listEntryProblems } from '@/api/client'
+import type { Entry, EntryProblem } from '@/api/types'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { formatRelativeTime } from '@/lib/utils'
+import { ListFilters, NoResults, useListFilters } from '@/components/ListFilters'
+import { allTags, hasAllTags, matchesQuery } from '@/lib/listFilter'
 
 export default function EntriesListPage() {
   const [entries, setEntries] = useState<Entry[] | null>(null)
+  const [problems, setProblems] = useState<EntryProblem[]>([])
   const [error, setError] = useState<string | null>(null)
+
+  const filters = useListFilters()
 
   useEffect(() => {
     listEntries()
       .then((e) => setEntries(e ?? []))
       .catch((e) => setError(e.message))
+    // The warning is a bonus: a failing lookup must not hide the valid Entries.
+    listEntryProblems()
+      .then((p) => setProblems(p ?? []))
+      .catch(() => setProblems([]))
   }, [])
 
   if (error)
@@ -24,8 +33,25 @@ export default function EntriesListPage() {
     )
   if (!entries) return <p>Loading…</p>
 
-  const experience = entries.filter((e) => e.type === 'experience')
-  const projects = entries.filter((e) => e.type === 'project')
+  const visible = entries.filter(
+    (e) =>
+      hasAllTags(e.tags, filters.tags) &&
+      matchesQuery(filters.q, [
+        e.id,
+        e.title,
+        e.employer,
+        e.client,
+        e.clientLabel,
+        e.role,
+        e.name,
+        e.group,
+        e.location,
+        ...e.tags,
+        ...(e.bullets ?? []),
+      ]),
+  )
+  const experience = visible.filter((e) => e.type === 'experience')
+  const projects = visible.filter((e) => e.type === 'project')
 
   const byEmployer = new Map<string, Entry[]>()
   for (const entry of experience) {
@@ -47,6 +73,34 @@ export default function EntriesListPage() {
           </Button>
         </div>
       </div>
+
+      {problems.length > 0 && (
+        <div role="alert" className="mb-4 rounded-md border border-destructive/50 p-3 text-sm">
+          <p className="mb-1 font-medium text-destructive">
+            {problems.length === 1 ? '1 file could not be read' : `${problems.length} files could not be read`} and{' '}
+            {problems.length === 1 ? 'is' : 'are'} left out of this list. Fix {problems.length === 1 ? 'it' : 'them'} by
+            hand; nothing was changed.
+          </p>
+          <ul className="mb-0 list-disc pl-5">
+            {problems.map((p) => (
+              <li key={p.file}>
+                <code>{p.file}</code>: {p.reason}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <ListFilters
+        label="Search entries"
+        q={filters.q}
+        onQuery={(v) => filters.set('q', v)}
+        tagChoices={allTags(entries)}
+        chosenTags={filters.tags}
+        onToggleTag={filters.toggleTag}
+      />
+
+      {visible.length === 0 && filters.active && <NoResults onClear={filters.clear} />}
 
       <section>
         <h2>Experience</h2>

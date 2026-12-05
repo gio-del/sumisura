@@ -138,6 +138,14 @@ A consultancy role with three clients is **three Entries**, not one. Selection
 works at Entry level, so splitting lets one client's work be surfaced for a job
 where it is relevant while the others stay out.
 
+### Duplicate an Entry
+
+To add another engagement of the same employer, open an Entry and press
+**Duplica**. The create form opens with that Entry's fields (employer, dates,
+tags, bullets) and the title ending in "(copia)". Nothing is written until you
+save, and the original is never touched; leaving the form creates no file.
+Reloading the form page drops the copy and shows it blank.
+
 ### Tags matter
 
 `tags` are a strong signal during Selection, and each Entry prints a row of
@@ -145,6 +153,14 @@ at most ten of its own tags (chosen for the job; the first ten in file order in
 Default Mode, so put your strongest first). The CV prints them exactly as
 spelled here. Keep spellings consistent — the app has a tag-lint view that
 finds near-duplicates ("Postgres" vs "PostgreSQL").
+
+### Search and filter
+
+The Master Data list has a search box (title, employer, client, tags and
+bullets, case-insensitive) and clickable tag chips; several tags combine with
+AND. The cover-letter snippets list searches the body and also filters by
+`kind` and tag. The choice is kept in the URL (`?q=&tag=`), so it survives
+going into an Entry and back; "Azzera filtri" clears it.
 
 ### Import from an existing CV
 
@@ -207,6 +223,10 @@ unmarked Snippet, and only translates a Snippet from another language when
 nothing else fits. That is the point of the field: a machine translation of
 your own vetted wording reads like machine output, which is what a Snippet
 library exists to avoid.
+
+You can also create one from a letter you are reviewing: during a Generation's
+Text Review, **Save as snippet** next to a paragraph opens the creation form
+pre-filled with it. It is never saved without your confirmation.
 
 ```markdown
 ---
