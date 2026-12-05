@@ -152,6 +152,14 @@ updates:
       prefix: build(deps)
       prefix-development: build(deps-dev)
     open-pull-requests-limit: 2
+    # Node 25 is an odd release under the old schedule: Current only, never
+    # LTS, so the image stays on an even line. From Node 27 on every major
+    # becomes LTS (nodejs.org release schedule), so this is a single range,
+    # not a standing "skip odd majors" rule.
+    ignore:
+      - dependency-name: node
+        versions:
+          - ">= 25, < 26"
     labels:
       - dependencies
       - docker
