@@ -60,8 +60,11 @@ Application), **Stalled** (Applications past the inactivity threshold) and
 complete). A block with nothing in it is hidden, and when all are empty the
 page says so. Closed Applications (Rejected, Withdrawn, Offer) and archived
 Job Listings never show. The page only reads stored records: it does not fetch
-any board, so it links to *Browse ATS Boards* rather than counting new
-postings. Master Data now lives at `/entries`.
+any board. Each time a followed board is checked (opening it in *Browse ATS
+Boards*) the app stores the listings found and when; *To look at* then shows
+how many of the new ones are not saved yet, with the time of the last check
+("12 new, checked at 9:30 AM"). Without a stored check it shows the number of
+followed boards. Master Data now lives at `/entries`.
 
 ## The Application
 
@@ -118,6 +121,10 @@ location and the link). In LAN mode the download goes through the normal sign-in
 ## Other applications at the same company
 
 A Job Listing's page shows an "Other applications at this company" panel when you track other roles there. Each row links to the listing and gives its title, current Status, the close reason if it ended, and when its Status last changed; archived listings are included and marked. Company names are compared ignoring case, punctuation and legal suffixes such as `S.p.A.` or `Inc`, so "Acme Inc." and "ACME" are one company while "Acme" and "Acmeron" are not. The panel never blocks anything and makes no Claude call; with no other listing it does not appear.
+
+## Coverage of your Master Data
+
+A Job Listing's page has a "Coverage" section, closed until you ask for it ("Show coverage"). It lists the words and word pairs of the Job Description that your Entries carry in their Tags or text, each with the Entries that cover it, and the ones no Entry carries, with a link to add an Entry. It uses the same matching as the Gaps report but on this one listing, with no recurrence threshold, so you can see before spending a Generation whether it is worth adding an Entry or a tag first. It makes no Claude call; with no Job Description or no Entries it says so instead of failing.
 
 ## Comparing Generations
 
