@@ -30,10 +30,10 @@ Element.prototype.setPointerCapture ??= () => {}
 Element.prototype.releasePointerCapture ??= () => {}
 Element.prototype.scrollIntoView ??= () => {}
 
-// onUnhandledRequest: 'error' is deliberate — a page that starts calling a new
+// onUnhandledFrame: 'error' is deliberate — a page that starts calling a new
 // endpoint must say so in the test, so an endpoint change can never pass as a
 // green run against a silently empty response.
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 
 afterEach(() => {
   cleanup()
