@@ -71,12 +71,12 @@ type FreshnessBatchError struct {
 // checked, the count per classified outcome, the ids whose stored status
 // actually changed, and the ones that failed.
 type FreshnessBatchResult struct {
-	Checked    int                   `json:"checked"`
-	Live       int                   `json:"live"`
-	Unreachable int                  `json:"unreachable"`
-	Unknown    int                   `json:"unknown"`
-	ChangedIDs []string              `json:"changedIds"`
-	Errors     []FreshnessBatchError `json:"errors"`
+	Checked     int                   `json:"checked"`
+	Live        int                   `json:"live"`
+	Unreachable int                   `json:"unreachable"`
+	Unknown     int                   `json:"unknown"`
+	ChangedIDs  []string              `json:"changedIds"`
+	Errors      []FreshnessBatchError `json:"errors"`
 }
 
 // CheckAllFreshness runs CheckFreshness over every non-archived Job Listing
