@@ -82,6 +82,7 @@ deadline.
 | `GET /api/job-listings/{id}/logo` | The Company Logo image, when one was downloaded. |
 | `POST /api/job-listings/{id}/resolve` | Retries whichever of RAL Range and Application Method is still Unresolved. Calls Claude. |
 | `POST /api/job-listings/{id}/suggest-contact` | Researches a Contact to suggest. Writes nothing. Calls Claude. |
+| `POST /api/job-listings/check-freshness` | Rechecks every non-archived Job Listing whose Application is still Saved, a few at a time, without calling Claude. Answers `{checked, live, unreachable, unknown, changedIds, errors}`; a failing listing is reported in `errors` and never stops the rest. Archives nothing. |
 | `POST /api/job-listings/{id}/check-freshness` | Rechecks whether the posting is still open. |
 | `POST /api/job-listings/{id}/archive` | Archives the Job Listing. |
 | `POST /api/job-listings/{id}/unarchive` | Brings it back from the archive. |

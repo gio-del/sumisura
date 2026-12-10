@@ -3,7 +3,9 @@ package tracking
 import (
 	"context"
 	"path/filepath"
+	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gio-del/sumisura/backend/internal/atomicfile"
@@ -52,4 +54,86 @@ func toFreshnessStatus(s freshness.Status) FreshnessStatus {
 	default:
 		return FreshnessUnknown
 	}
+}
+
+// freshnessBatchConcurrency bounds how many source URLs CheckAllFreshness
+// fetches at once — low on purpose, so a long list doesn't hammer one ATS.
+const freshnessBatchConcurrency = 3
+
+// FreshnessBatchError is one Job Listing a batch check could not complete
+// (typically a failed write of the record).
+type FreshnessBatchError struct {
+	ID    string `json:"id"`
+	Error string `json:"error"`
+}
+
+// FreshnessBatchResult summarises CheckAllFreshness: how many listings were
+// checked, the count per classified outcome, the ids whose stored status
+// actually changed, and the ones that failed.
+type FreshnessBatchResult struct {
+	Checked     int                   `json:"checked"`
+	Live        int                   `json:"live"`
+	Unreachable int                   `json:"unreachable"`
+	Unknown     int                   `json:"unknown"`
+	ChangedIDs  []string              `json:"changedIds"`
+	Errors      []FreshnessBatchError `json:"errors"`
+}
+
+// CheckAllFreshness runs CheckFreshness over every non-archived Job Listing
+// whose Application is still Saved (or missing a status), with at most
+// freshnessBatchConcurrency checks in flight. One listing failing never
+// stops the others. It only ever rewrites each listing's freshness fields:
+// nothing is archived or otherwise modified.
+func CheckAllFreshness(ctx context.Context, dataDir string, doer HTTPDoer) (FreshnessBatchResult, error) {
+	items, err := List(dataDir)
+	if err != nil {
+		return FreshnessBatchResult{}, err
+	}
+
+	var eligible []JobListing
+	for _, it := range items {
+		if it.JobListing.Archived || strings.TrimSpace(it.JobListing.URL) == "" {
+			continue
+		}
+		if it.Application.Status != "" && it.Application.Status != StatusSaved {
+			continue
+		}
+		eligible = append(eligible, it.JobListing)
+	}
+
+	result := FreshnessBatchResult{ChangedIDs: []string{}, Errors: []FreshnessBatchError{}}
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, freshnessBatchConcurrency)
+	for _, before := range eligible {
+		sem <- struct{}{}
+		wg.Add(1)
+		go func(before JobListing) {
+			defer wg.Done()
+			defer func() { <-sem }()
+			after, err := CheckFreshness(ctx, dataDir, doer, before.ID)
+			mu.Lock()
+			defer mu.Unlock()
+			if err != nil {
+				result.Errors = append(result.Errors, FreshnessBatchError{ID: before.ID, Error: err.Error()})
+				return
+			}
+			result.Checked++
+			switch after.FreshnessStatus {
+			case FreshnessLive:
+				result.Live++
+			case FreshnessUnreachable:
+				result.Unreachable++
+			default:
+				result.Unknown++
+			}
+			if after.FreshnessStatus != before.FreshnessStatus {
+				result.ChangedIDs = append(result.ChangedIDs, before.ID)
+			}
+		}(before)
+	}
+	wg.Wait()
+	sort.Strings(result.ChangedIDs)
+	sort.Slice(result.Errors, func(i, j int) bool { return result.Errors[i].ID < result.Errors[j].ID })
+	return result, nil
 }

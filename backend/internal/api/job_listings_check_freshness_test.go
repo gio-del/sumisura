@@ -134,3 +134,46 @@ func TestCheckFreshness_NoURLRecorded_LeavesNotYetChecked(t *testing.T) {
 		t.Errorf("expected not-yet-checked, got %v", listing["freshnessStatus"])
 	}
 }
+
+func TestCheckAllFreshness_SummarisesOutcomesAndSkipsArchived(t *testing.T) {
+	dataDir := seedDataDir(t)
+	doer := fakeATSDoer{do: func(req *http.Request) (*http.Response, error) {
+		switch req.URL.Path {
+		case "/gone":
+			return jsonATSResponse(http.StatusNotFound, ""), nil
+		case "/boom":
+			return nil, errors.New("network down")
+		case "/archived":
+			t.Error("archived listing must not be fetched")
+		}
+		return jsonATSResponse(http.StatusOK, ""), nil
+	}}
+	server := httptest.NewServer(api.NewRouter(api.RouterConfig{DataDir: dataDir, GenerationClient: &fakeGenerationClient{}, ATSHTTPDoer: doer}))
+	defer server.Close()
+
+	saveJobListingWithURL(t, server.URL, "Acme", "https://boards.example.com/ok")
+	saveJobListingWithURL(t, server.URL, "Globex", "https://boards.example.com/gone")
+	saveJobListingWithURL(t, server.URL, "Initech", "https://boards.example.com/boom")
+	archivedID := saveJobListingWithURL(t, server.URL, "Hooli", "https://boards.example.com/archived")
+	postJSON(t, server.URL+"/api/job-listings/"+archivedID+"/archive", nil).Body.Close()
+
+	resp := postJSON(t, server.URL+"/api/job-listings/check-freshness", nil)
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200, got %d", resp.StatusCode)
+	}
+	var result struct {
+		Checked, Live, Unreachable, Unknown int
+		ChangedIDs                          []string
+		Errors                              []any
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		t.Fatal(err)
+	}
+	if result.Checked != 3 || result.Live != 1 || result.Unreachable != 1 || result.Unknown != 1 {
+		t.Errorf("unexpected counts: %+v", result)
+	}
+	if len(result.ChangedIDs) != 3 {
+		t.Errorf("expected 3 changed ids, got %v", result.ChangedIDs)
+	}
+}
