@@ -19,6 +19,7 @@ import type {
   ApplicationStatus,
   ArchivedView,
   CloseReason,
+  JobListingSearchRow,
   JobListingSummaryWithApplication,
   Priority,
 } from '@/api/types'
@@ -67,7 +68,7 @@ const MATCHED_IN_LABEL = { note: 'a note', contact: 'a contact', interview: 'an 
 export default function JobListingsListPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
-  const [listings, setListings] = useState<JobListingSummaryWithApplication[] | null>(null)
+  const [listings, setListings] = useState<JobListingSearchRow[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [statusError, setStatusError] = useState<string | null>(null)
   const [updatingId, setUpdatingId] = useState<string | null>(null)

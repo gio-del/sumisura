@@ -34,6 +34,7 @@ import type {
   SetupCheck,
   JobListing,
   JobListingResponse,
+  JobListingSearchRow,
   JobListingSummaryWithApplication,
   JobListingDetail,
   JobListingWithApplication,
@@ -352,7 +353,7 @@ export interface JobListingsFilter {
 // (issue #97); getJobListing is where that text comes from.
 export function listJobListings(
   filter?: JobListingsFilter & RALListQuery,
-): Promise<JobListingSummaryWithApplication[]> {
+): Promise<JobListingSearchRow[]> {
   const params = new URLSearchParams()
   if (filter?.status) params.set('status', filter.status)
   if (filter?.company) params.set('company', filter.company)

@@ -840,7 +840,11 @@ export type JobListingSummary = Omit<JobListing, 'jobDescription'> & {
 export interface JobListingSummaryWithApplication {
   jobListing: JobListingSummary
   application: Application
-  // Where the ?q= text was found when not in the Job Listing's own text.
+}
+
+// JobListingSearchRow is a row of GET /api/job-listings: the summary plus,
+// when ?q= found its text only in the Application's own writing, where.
+export interface JobListingSearchRow extends JobListingSummaryWithApplication {
   matchedIn?: 'note' | 'contact' | 'interview'
 }
 

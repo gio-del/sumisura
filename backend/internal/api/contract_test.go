@@ -203,6 +203,10 @@ func contractFixtures() []contractFixture {
 			s := newPopulatedScenario(t)
 			return call(t, http.MethodGet, s.server.URL+"/api/job-listings", nil, http.StatusOK)
 		}},
+		{"list-job-listings.search", "GET /api/job-listings", func(t *testing.T) []byte {
+			s := newPopulatedScenario(t)
+			return call(t, http.MethodGet, s.server.URL+"/api/job-listings?q=called+back", nil, http.StatusOK)
+		}},
 		{"list-job-listings.sparse", "GET /api/job-listings", func(t *testing.T) []byte {
 			server := newSparseServer(t)
 			return call(t, http.MethodGet, server.URL+"/api/job-listings", nil, http.StatusOK)
