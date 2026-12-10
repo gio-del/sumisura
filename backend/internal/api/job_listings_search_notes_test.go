@@ -15,16 +15,22 @@ func TestListJobListings_QueryFindsNote_ReportsMatchedIn(t *testing.T) {
 	defer server.Close()
 
 	resp := postJSON(t, server.URL+"/api/job-listings", map[string]any{"company": "Note Corp", "jobDescription": "Plain role."})
-	var created map[string]any
+	var created struct {
+		ID         string `json:"id"`
+		JobListing struct {
+			ID string `json:"id"`
+		} `json:"jobListing"`
+	}
 	if err := json.NewDecoder(resp.Body).Decode(&created); err != nil {
 		t.Fatal(err)
 	}
 	resp.Body.Close()
-	id := created["id"].(string)
+	id := created.ID
 	if id == "" {
-		if jl, ok := created["jobListing"].(map[string]any); ok {
-			id = jl["id"].(string)
-		}
+		id = created.JobListing.ID
+	}
+	if id == "" {
+		t.Fatal("create response carries no id")
 	}
 	postJSON(t, server.URL+"/api/job-listings", map[string]any{"company": "Other Corp", "jobDescription": "Another."}).Body.Close()
 	postJSON(t, server.URL+"/api/applications/"+id+"/notes", map[string]any{"body": "Recruiter mentioned a Flexible budget"}).Body.Close()
