@@ -9,6 +9,7 @@ import RALBadge from '@/components/RALBadge'
 import {
   correctJobListing,
   exportDataUrl,
+  checkAllJobListingsFreshness,
   isConflict,
   jobListingLogoUrl,
   listJobListings,
@@ -87,6 +88,9 @@ export default function JobListingsListPage() {
   const [staleDays, setStaleDays] = useState(String(DEFAULT_STALE_DAYS))
   const [bulkArchiving, setBulkArchiving] = useState(false)
   const [bulkResult, setBulkResult] = useState<string | null>(null)
+  // "Check all" freshness (issue #342): running flag and the summary line.
+  const [checkingAll, setCheckingAll] = useState(false)
+  const [checkAllResult, setCheckAllResult] = useState<string | null>(null)
   const [filtersOpen, setFiltersOpen] = useState(false)
 
   // The archived view lives in the URL like the filters below (issue #98,
@@ -451,6 +455,23 @@ export default function JobListingsListPage() {
   // Archives the selected rows one after the other, each with its own
   // version token: a row refused with 409 or failing does not stop the rest,
   // and stays selected.
+  async function handleCheckAll() {
+    setCheckAllResult(null)
+    setCheckingAll(true)
+    try {
+      const r = await checkAllJobListingsFreshness()
+      setListings((await listJobListings(listQuery)) ?? [])
+      const parts = [`${r.checked} checked`, `${r.unreachable} no longer online`]
+      if (r.unknown > 0) parts.push(`${r.unknown} unclear`)
+      if (r.errors.length > 0) parts.push(`${r.errors.length} failed`)
+      setCheckAllResult(parts.join(', ') + '.')
+    } catch (err) {
+      setCheckAllResult(`Check failed: ${err instanceof Error ? err.message : String(err)}`)
+    } finally {
+      setCheckingAll(false)
+    }
+  }
+
   async function handleBulkArchive() {
     const ids = (listings ?? []).filter((l) => selected.has(l.jobListing.id) && isBulkSelectable(l)).map((l) => l.jobListing.id)
     if (ids.length === 0) return
@@ -509,6 +530,9 @@ export default function JobListingsListPage() {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="mb-0">Job Listings</h1>
         <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={handleCheckAll} disabled={checkingAll}>
+            {checkingAll ? 'Checking…' : 'Check all'}
+          </Button>
           <Button asChild variant="outline">
             <a
               href={exportDataUrl()}
@@ -523,6 +547,12 @@ export default function JobListingsListPage() {
           </Button>
         </div>
       </div>
+
+      {(checkingAll || checkAllResult) && (
+        <p role="status" className="mb-4 text-sm font-medium">
+          {checkingAll ? 'Checking whether open Saved listings are still online…' : checkAllResult}
+        </p>
+      )}
 
       {conflict && (
         <ConflictAlert

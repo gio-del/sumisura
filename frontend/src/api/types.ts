@@ -815,6 +815,17 @@ export type JobListingDetail = JobListingWithApplication & {
   sameCompany: SameCompanyListing[]
 }
 
+// FreshnessBatchResult is the summary of the "check all" freshness run
+// (POST /api/job-listings/check-freshness, issue #342).
+export interface FreshnessBatchResult {
+  checked: number
+  live: number
+  unreachable: number
+  unknown: number
+  changedIds: string[]
+  errors: { id: string; error: string }[]
+}
+
 // JobListingResponse is what the check-freshness, archive and unarchive
 // actions answer with: the updated Job Listing alone, since none of them
 // touches the Application.

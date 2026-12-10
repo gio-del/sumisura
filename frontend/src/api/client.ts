@@ -34,6 +34,7 @@ import type {
   SetupCheck,
   JobListing,
   JobListingResponse,
+  FreshnessBatchResult,
   JobListingSearchRow,
   JobListingDetail,
   JobListingWithApplication,
@@ -505,6 +506,12 @@ export async function checkJobListingFreshness(jobListingId: string): Promise<Jo
     { method: 'POST' },
   )
   return result.jobListing
+}
+
+// checkAllJobListingsFreshness rechecks every open Saved Job Listing in one
+// call (issue #342); nothing is archived by it.
+export function checkAllJobListingsFreshness(): Promise<FreshnessBatchResult> {
+  return request('/api/job-listings/check-freshness', { method: 'POST' })
 }
 
 // setJobListingArchived archives (true) or unarchives (false) a Job Listing
