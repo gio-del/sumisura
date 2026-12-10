@@ -35,7 +35,6 @@ import type {
   JobListing,
   JobListingResponse,
   JobListingSearchRow,
-  JobListingSummaryWithApplication,
   JobListingDetail,
   JobListingWithApplication,
   PendingCapture,
