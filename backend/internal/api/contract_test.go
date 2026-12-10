@@ -379,6 +379,10 @@ func contractFixtures() []contractFixture {
 			s := newPopulatedScenario(t)
 			return call(t, http.MethodPost, s.server.URL+"/api/job-listings/"+s.globexID+"/check-freshness", nil, http.StatusOK)
 		}},
+		{"check-all-freshness", "POST /api/job-listings/check-freshness", func(t *testing.T) []byte {
+			s := newPopulatedScenario(t)
+			return call(t, http.MethodPost, s.server.URL+"/api/job-listings/check-freshness", nil, http.StatusOK)
+		}},
 		{"archive-job-listing", "POST /api/job-listings/{id}/archive", func(t *testing.T) []byte {
 			s := newPopulatedScenario(t)
 			return call(t, http.MethodPost, s.server.URL+"/api/job-listings/"+s.globexID+"/archive", nil, http.StatusOK)

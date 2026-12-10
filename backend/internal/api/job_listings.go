@@ -566,6 +566,20 @@ func checkFreshnessHandler(dataDir string, doer tracking.HTTPDoer) http.HandlerF
 	}
 }
 
+// checkAllFreshnessHandler runs the freshness check over every open Saved
+// Job Listing (issue #342) and answers with the per-outcome counts, the ids
+// whose status changed and any per-listing errors. Nothing is archived.
+func checkAllFreshnessHandler(dataDir string, doer tracking.HTTPDoer) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		result, err := tracking.CheckAllFreshness(r.Context(), dataDir, doer)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		writeJSON(w, http.StatusOK, result)
+	}
+}
+
 // archiveJobListingResponse is archive/unarchive's response shape — just the
 // updated Job Listing, like check-freshness's, since archiving never
 // touches the Application record.
