@@ -164,3 +164,48 @@ func TestFilterListings_ByLocation(t *testing.T) {
 		})
 	}
 }
+
+func TestFilterListings_Query_FindsNotesContactsAndInterviewNotes(t *testing.T) {
+	withNote := listing("n", tracking.StatusSaved, "A", "2026-01-01T00:00:00Z")
+	withNote.Application.Notes = []tracking.Note{{ID: "1", Body: "Recruiter said the BUDGET is flexible"}}
+	withContact := listing("c", tracking.StatusSaved, "B", "2026-01-01T00:00:00Z")
+	withContact.Application.Contacts = []tracking.Contact{{Name: "Maria Rossi", Email: "maria@hr.example", Role: "recruiter"}}
+	withInterview := listing("i", tracking.StatusSaved, "C", "2026-01-01T00:00:00Z")
+	withInterview.Application.Interviews = []tracking.Interview{{At: "2026-03-01T10:00", Note: "Bring portfolio"}}
+	own := listing("o", tracking.StatusSaved, "Budget Co", "2026-01-01T00:00:00Z")
+	items := []tracking.ListingWithApplication{withNote, withContact, withInterview, own}
+
+	cases := []struct{ q, id, source string }{
+		{"budget", "n", tracking.MatchNote},
+		{"MARIA", "c", tracking.MatchContact},
+		{"hr.example", "c", tracking.MatchContact},
+		{"recruiter", "c", tracking.MatchContact},
+		{"portfolio", "i", tracking.MatchInterview},
+	}
+	for _, c := range cases {
+		got := tracking.FilterListings(items, tracking.FilterParams{Query: c.q})
+		if len(got) == 0 || got[len(got)-1].JobListing.ID == "" {
+			t.Fatalf("q=%q: no result", c.q)
+		}
+		found := false
+		for _, g := range got {
+			if g.JobListing.ID == c.id {
+				found = true
+				if s := tracking.QueryMatchSource(g, c.q); s != c.source {
+					t.Errorf("q=%q: source %q, want %q", c.q, s, c.source)
+				}
+			}
+		}
+		if !found {
+			t.Errorf("q=%q: %s not returned", c.q, c.id)
+		}
+	}
+
+	got := tracking.FilterListings(items, tracking.FilterParams{Query: "budget"})
+	if len(got) != 2 {
+		t.Fatalf("want note + own-company match, got %d", len(got))
+	}
+	if s := tracking.QueryMatchSource(own, "budget"); s != "" {
+		t.Errorf("own-text match must carry no source, got %q", s)
+	}
+}

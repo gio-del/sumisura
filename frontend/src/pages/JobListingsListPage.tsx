@@ -62,6 +62,8 @@ const JOB_TABS: { id: JobTab; label: string }[] = [
   { id: 'archived', label: 'Archived' },
 ]
 
+const MATCHED_IN_LABEL = { note: 'a note', contact: 'a contact', interview: 'an interview' } as const
+
 export default function JobListingsListPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const location = useLocation()
@@ -858,7 +860,7 @@ export default function JobListingsListPage() {
       )}
 
       <ul className="flex flex-col gap-3">
-        {listings.map(({ jobListing, application }) => {
+        {listings.map(({ jobListing, application, matchedIn }) => {
           const needsResolve = jobListing.ral.source === 'unresolved' || application.method.kind === 'unresolved'
           const detailState: JobListingDetailLocationState = { from: location.pathname + location.search }
           return (
@@ -917,6 +919,7 @@ export default function JobListingsListPage() {
               <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
                 <span className="text-muted-foreground">Saved {new Date(jobListing.savedAt).toLocaleDateString()}</span>
                 {jobListing.url && <FreshnessBadge status={jobListing.freshnessStatus} />}
+                {matchedIn && <Badge variant="outline">Found in {MATCHED_IN_LABEL[matchedIn]}</Badge>}
                 <span className="ml-auto">
                   <PriorityControl
                     value={jobListing.priority}

@@ -176,7 +176,9 @@ recoverable afterwards — the files are removed, not moved to a trash folder.
 ## Searching
 
 The **Search** box on the Job Listings page finds a word in a listing's title,
-company or Job Description, ignoring upper and lower case. It combines with the
+company or Job Description, and in the notes, contacts (name, role, email) and
+interview notes of its application, ignoring upper and lower case. A listing
+found only there shows a "Found in a note / contact / interview" label. It combines with the
 status, company, location, date and RAL filters and with the archived view; a
 blank search filters nothing.
 

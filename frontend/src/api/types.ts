@@ -840,6 +840,8 @@ export type JobListingSummary = Omit<JobListing, 'jobDescription'> & {
 export interface JobListingSummaryWithApplication {
   jobListing: JobListingSummary
   application: Application
+  // Where the ?q= text was found when not in the Job Listing's own text.
+  matchedIn?: 'note' | 'contact' | 'interview'
 }
 
 // ApplicationGroup is one Status group of GET /api/applications (issue

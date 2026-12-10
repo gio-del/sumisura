@@ -289,6 +289,7 @@ func listJobListingsHandler(dataDir, projectRoot string) http.HandlerFunc {
 			attachApplicationVersion(&listings[i].Application, dataDir)
 			attachJobListingVersion(&listings[i].JobListing, dataDir)
 			summaries[i] = summarizeListing(listings[i])
+			summaries[i].MatchedIn = tracking.QueryMatchSource(listings[i], filter.Query)
 		}
 		writeJSON(w, http.StatusOK, summaries)
 	}
@@ -326,6 +327,10 @@ type jobListingSummary struct {
 type jobListingSummaryWithApplication struct {
 	JobListing  jobListingSummary    `json:"jobListing"`
 	Application tracking.Application `json:"application"`
+	// MatchedIn is where the ?q= text was found when it was not in the Job
+	// Listing's own title, company or Job Description: "note", "contact" or
+	// "interview" (issue #341). Absent otherwise.
+	MatchedIn string `json:"matchedIn,omitempty"`
 }
 
 // summarizeListing projects a whole record down to its list row. It runs

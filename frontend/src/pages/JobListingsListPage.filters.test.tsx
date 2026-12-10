@@ -248,3 +248,13 @@ describe('Location filter', () => {
     await waitFor(() => expect(currentSearch()).toBe(''))
   })
 })
+
+describe('Job Listings search provenance', () => {
+  it('ShowsFoundInLabel_WhenRowMatchedOnlyInANote', async () => {
+    const row = { ...listingSummaryWithApplication({ company: 'Acme' }), matchedIn: 'note' as const }
+    server.use(http.get('/api/job-listings', () => HttpResponse.json([row])))
+    renderPage(<JobListingsListPage />, { at: '/jobs?q=budget', pattern: '/jobs' })
+
+    expect(await screen.findByText('Found in a note')).toBeInTheDocument()
+  })
+})
