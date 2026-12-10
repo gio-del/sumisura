@@ -313,7 +313,6 @@ export const captureFromExtensionCompletingPending: Contract<
 export const patchJobListing: Contract<
   typeof correctJobListing,
   JobListingResponse,
-  FreshnessBatchResult,
   'PATCH /api/job-listings/{id}'
 > = true
 export const postSuggestContact: Contract<typeof suggestContact, ContactSuggestion, 'POST /api/job-listings/{id}/suggest-contact'> = true
