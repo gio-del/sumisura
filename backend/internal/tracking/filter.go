@@ -19,7 +19,9 @@ type FilterParams struct {
 	// zero value's "filters nothing" contract.
 	Location string
 	// Query matches as a case-insensitive substring against a Job Listing's
-	// title, company or Job Description (issue #245). Surrounding whitespace
+	// title, company or Job Description (issue #245), and also against the
+	// linked Application's Note bodies, Contact name, role and email, and
+	// Interview notes (issue #341). Surrounding whitespace
 	// is ignored, so an empty or blank Query filters nothing.
 	Query     string
 	SavedFrom *time.Time
@@ -79,11 +81,8 @@ func FilterListings(items []ListingWithApplication, params FilterParams) []Listi
 		) {
 			continue
 		}
-		if q := strings.ToLower(strings.TrimSpace(params.Query)); q != "" {
-			jl := item.JobListing
-			if !strings.Contains(strings.ToLower(jl.Title), q) &&
-				!strings.Contains(strings.ToLower(jl.Company), q) &&
-				!strings.Contains(strings.ToLower(jl.JobDescription), q) {
+		if q := normalizeQuery(params.Query); q != "" {
+			if !listingTextMatches(item.JobListing, q) && QueryMatchSource(item, params.Query) == "" {
 				continue
 			}
 		}
@@ -107,4 +106,47 @@ func FilterListings(items []ListingWithApplication, params FilterParams) []Listi
 // endOfDay makes a date-only SavedTo bound inclusive of the whole day.
 func endOfDay(d time.Time) time.Time {
 	return time.Date(d.Year(), d.Month(), d.Day(), 23, 59, 59, 999999999, d.Location())
+}
+
+func normalizeQuery(q string) string { return strings.ToLower(strings.TrimSpace(q)) }
+
+func listingTextMatches(jl JobListing, q string) bool {
+	return strings.Contains(strings.ToLower(jl.Title), q) ||
+		strings.Contains(strings.ToLower(jl.Company), q) ||
+		strings.Contains(strings.ToLower(jl.JobDescription), q)
+}
+
+// Where a Query matched beyond the Job Listing's own text (issue #341).
+const (
+	MatchNote      = "note"
+	MatchContact   = "contact"
+	MatchInterview = "interview"
+)
+
+// QueryMatchSource says where query matched in the Application when the Job
+// Listing's own title, company and Job Description did not: MatchNote,
+// MatchContact or MatchInterview. It returns "" when the query is blank,
+// matched the Job Listing itself, or matched nothing.
+func QueryMatchSource(item ListingWithApplication, query string) string {
+	q := normalizeQuery(query)
+	if q == "" || listingTextMatches(item.JobListing, q) {
+		return ""
+	}
+	has := func(s string) bool { return strings.Contains(strings.ToLower(s), q) }
+	for _, n := range item.Application.Notes {
+		if has(n.Body) {
+			return MatchNote
+		}
+	}
+	for _, c := range item.Application.Contacts {
+		if has(c.Name) || has(string(c.Role)) || has(c.Email) {
+			return MatchContact
+		}
+	}
+	for _, i := range item.Application.Interviews {
+		if has(i.Note) {
+			return MatchInterview
+		}
+	}
+	return ""
 }

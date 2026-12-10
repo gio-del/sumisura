@@ -842,6 +842,12 @@ export interface JobListingSummaryWithApplication {
   application: Application
 }
 
+// JobListingSearchRow is a row of GET /api/job-listings: the summary plus,
+// when ?q= found its text only in the Application's own writing, where.
+export interface JobListingSearchRow extends JobListingSummaryWithApplication {
+  matchedIn?: 'note' | 'contact' | 'interview'
+}
+
 // ApplicationGroup is one Status group of GET /api/applications (issue
 // #95): its Applications, most overdue for attention first, each paired with
 // its Job Listing summary exactly as a Job Listings list row is.

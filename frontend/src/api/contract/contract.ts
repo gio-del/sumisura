@@ -21,6 +21,7 @@ import type {
   DiskUsage,
   SetupCheck,
   JobListingResponse,
+  JobListingSearchRow,
   JobListingSummaryWithApplication,
   JobListingDetail,
   JobListingWithApplication,
@@ -65,6 +66,7 @@ import type getSnippetSparse from './fixtures/get-snippet.sparse.json'
 import type createSnippet from './fixtures/create-snippet.json'
 import type updateSnippet from './fixtures/update-snippet.json'
 import type listJobListingsPopulated from './fixtures/list-job-listings.populated.json'
+import type listJobListingsSearch from './fixtures/list-job-listings.search.json'
 import type listJobListingsSparse from './fixtures/list-job-listings.sparse.json'
 import type getJobListingPopulated from './fixtures/get-job-listing.populated.json'
 import type getJobListingSparse from './fixtures/get-job-listing.sparse.json'
@@ -215,6 +217,11 @@ export const listJobListings: Contract<
   JobListingSummaryWithApplication[],
   'GET /api/job-listings (populated)',
   'populated'
+> = true
+export const listJobListingsSearch_: Contract<
+  typeof listJobListingsSearch,
+  JobListingSearchRow[],
+  'GET /api/job-listings?q= (matched in an Application note)'
 > = true
 export const listJobListingsWithoutOptionals: Contract<
   typeof listJobListingsSparse,
