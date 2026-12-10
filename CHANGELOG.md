@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.0](https://github.com/gio-del/sumisura/compare/v0.6.0...v0.7.0) (2026-12-10)
+
+
+### Features
+
+* cerca anche nelle note e nei contatti delle candidature ([#341](https://github.com/gio-del/sumisura/issues/341)) ([#343](https://github.com/gio-del/sumisura/issues/343)) ([4ce824e](https://github.com/gio-del/sumisura/commit/4ce824ef966e09761f254a031b3f52fb6b9b980c))
+* ricontrolla la freschezza di tutti gli annunci aperti in blocco ([#342](https://github.com/gio-del/sumisura/issues/342)) ([#342](https://github.com/gio-del/sumisura/issues/342)) ([#345](https://github.com/gio-del/sumisura/issues/345)) ([cb887fd](https://github.com/gio-del/sumisura/commit/cb887fd4aded2e691f1296fbbf317271b7e1bf16))
+
 ## [0.6.0](https://github.com/gio-del/sumisura/compare/v0.5.0...v0.6.0) (2026-11-21)
 
 
