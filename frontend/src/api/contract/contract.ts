@@ -221,8 +221,7 @@ export const listJobListings: Contract<
 export const listJobListingsSearch_: Contract<
   typeof listJobListingsSearch,
   JobListingSearchRow[],
-  'GET /api/job-listings?q= (matched in an Application note)',
-  'sparse'
+  'GET /api/job-listings?q= (matched in an Application note)'
 > = true
 export const listJobListingsWithoutOptionals: Contract<
   typeof listJobListingsSparse,
