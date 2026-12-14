@@ -77,7 +77,7 @@ type closeStaleRequest struct {
 // closeStaleResponse answers POST /api/applications/close-stale with one
 // result per requested id, in request order (issue #348).
 type closeStaleResponse struct {
-	Closed  int                          `json:"closed"`
+	Closed  int                         `json:"closed"`
 	Results []tracking.CloseStaleResult `json:"results"`
 }
 
