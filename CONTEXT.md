@@ -96,7 +96,7 @@ The tracked record of one attempt to apply to a Job Listing (exactly one Applica
 _Avoid_: submission
 
 **Stale**:
-An Application in Sent or Interviewing whose Status has not changed for 14 days — a nudge to follow up, computed at read time and never stored. If the user sets a **follow-up date** on the Application, that date replaces the 14 days: it is stale once the day has passed, in any non-terminal Status (Rejected and Offer are never stale), and not before, however old the last Status change is. Clearing the date restores the 14-day rule.
+An Application in Sent or Interviewing whose Status has not changed for 14 days — a nudge to follow up, computed at read time and never stored. If the user sets a **follow-up date** on the Application, that date replaces the 14 days: it is stale once the day has passed, in any non-terminal Status (Rejected and Offer are never stale), and not before, however old the last Status change is. Clearing the date restores the 14-day rule. The Applications page can close the stale ones still at Sent in bulk, as Withdrawn with the close reason no-response, after a preview the user confirms.
 
 **Interview**:
 A dated meeting recorded on an Application: a local date and time, an optional short note (e.g. "technical with the CTO") and an optional address or link. It only records *when*; it does not affect Status or Stale. Future Interviews of open Applications appear as timed events in the calendar feed, and the Applications list shows the next one.
