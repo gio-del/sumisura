@@ -436,6 +436,7 @@ export interface RenderResult {
   cvPath: string
   coverLetterPath?: string
   cvPageCount: number
+  coverLetterPageCount?: number
   atsReports: ATSReports
 }
 

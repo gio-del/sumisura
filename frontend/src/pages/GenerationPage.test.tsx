@@ -253,6 +253,32 @@ describe('Recording the Generation against an Application', () => {
     expect(await recordedBody()).not.toHaveProperty('sourceSnippetIds')
   })
 
+  it('VisualReview_CoverLetterOverOnePage_WarnsWithThePageCount', async () => {
+    standUp({
+      generate: generateResult({ coverLetter: { body: 'Dear Acme,', sourceSnippetIds: [] } }),
+      render: renderResult({ coverLetterPath: 'output/acme/cover-letter.pdf', coverLetterPageCount: 2 }),
+    })
+    const { user } = await openTextReview()
+
+    await approveTextReview(user)
+    await screen.findByRole('heading', { name: 'Visual Review' })
+
+    expect(screen.getByRole('alert')).toHaveTextContent('The Cover Letter rendered to 2 pages')
+  })
+
+  it('VisualReview_CoverLetterOnePage_ShowsNoPageWarning', async () => {
+    standUp({
+      generate: generateResult({ coverLetter: { body: 'Dear Acme,', sourceSnippetIds: [] } }),
+      render: renderResult({ coverLetterPath: 'output/acme/cover-letter.pdf', coverLetterPageCount: 1 }),
+    })
+    const { user } = await openTextReview()
+
+    await approveTextReview(user)
+    await screen.findByRole('heading', { name: 'Visual Review' })
+
+    expect(screen.queryByText(/Cover Letter rendered to/)).not.toBeInTheDocument()
+  })
+
   it('Generation_RenderFails_SurfacesTheErrorAndRecordsNothing', async () => {
     standUp({ render: { error: 'typst exited with status 1' } })
     const { user } = await openTextReview()

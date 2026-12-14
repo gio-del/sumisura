@@ -137,6 +137,9 @@ func TestRenderGeneration_WithCoverLetter_AlsoProducesCoverLetterPDF(t *testing.
 	if _, err := os.Stat(filepath.Join(projectRoot, result.CoverLetterPath)); err != nil {
 		t.Fatalf("expected rendered cover letter PDF to exist: %v", err)
 	}
+	if result.CoverLetterPageCount != 1 {
+		t.Errorf("expected a one-page cover letter, got %d pages", result.CoverLetterPageCount)
+	}
 	if result.ATSReports.CoverLetter == nil {
 		t.Fatal("expected a Cover Letter ATS Report when a Cover Letter was rendered")
 	}

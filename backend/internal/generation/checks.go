@@ -177,14 +177,28 @@ func CheckRenderedCV(pdfPath string, assembledData []byte, terms TermSource, ent
 	return result, nil
 }
 
-// CheckRenderedCoverLetter builds the ATS Report of a rendered Cover Letter
-// PDF from the cover-letter-data.json it was compiled from, with the same
-// expected fields Render uses. Malformed data is an error; a missing
-// pdftotext degrades to ParsabilityUnavailable.
-func CheckRenderedCoverLetter(pdfPath string, assembledData []byte) (ATSReport, error) {
+// RenderedCoverLetterCheck is the Visual Review check of a rendered Cover
+// Letter: its page count (a letter should fit one) and its ATS Report.
+type RenderedCoverLetterCheck struct {
+	PageCount int       `json:"coverLetterPageCount"`
+	ATSReport ATSReport `json:"coverLetterAtsReport"`
+}
+
+// CheckRenderedCoverLetter counts the pages of a rendered Cover Letter PDF and
+// builds its ATS Report from the cover-letter-data.json it was compiled from,
+// with the same expected fields Render uses. Malformed data or an unreadable
+// PDF is an error; a missing pdftotext degrades to ParsabilityUnavailable.
+func CheckRenderedCoverLetter(pdfPath string, assembledData []byte) (RenderedCoverLetterCheck, error) {
 	var cl coverLetterData
 	if err := json.Unmarshal(assembledData, &cl); err != nil {
-		return ATSReport{}, fmt.Errorf("parsing cover letter data: %w", err)
+		return RenderedCoverLetterCheck{}, fmt.Errorf("parsing cover letter data: %w", err)
 	}
-	return buildATSReport(pdfPath, coverLetterExpectedFields(cl), "", nil), nil
+	pageCount, err := countPDFPages(pdfPath)
+	if err != nil {
+		return RenderedCoverLetterCheck{}, fmt.Errorf("counting rendered cover letter pages: %w", err)
+	}
+	return RenderedCoverLetterCheck{
+		PageCount: pageCount,
+		ATSReport: buildATSReport(pdfPath, coverLetterExpectedFields(cl), "", nil),
+	}, nil
 }

@@ -61,7 +61,8 @@ interesting parts are conversations, and two of them are approvals.
    fit on one page; the page check after rendering stays the final word. A new snippet
    never overwrites an existing one (a repeated `kind` gets a numbered id).
 6. **Render** — Typst produces the PDFs.
-7. **PDF checks** — page count, the **ATS Report** (see below), and the
+7. **PDF checks** — page count (of the CV, and of the Cover Letter when
+   there is one: a letter that runs past one page is flagged), the **ATS Report** (see below), and the
    document language.
 8. **Visual Review** — *you approve* the rendered result.
 
