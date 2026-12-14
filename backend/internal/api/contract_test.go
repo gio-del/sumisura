@@ -439,6 +439,7 @@ func contractFixtures() []contractFixture {
 		}},
 		{"close-stale-applications", "POST /api/applications/close-stale", func(t *testing.T) []byte {
 			s := newPopulatedScenario(t)
+			call(t, http.MethodPatch, s.server.URL+"/api/applications/"+s.globexID+"/follow-up", map[string]any{"followUpAt": ""}, http.StatusOK)
 			path := filepath.Join(s.dataDir, "applications", s.globexID+".md")
 			raw, err := os.ReadFile(path)
 			if err != nil {
