@@ -1,0 +1,14 @@
+{
+  "closed": 1,
+  "results": [
+    {
+      "id": "globex",
+      "outcome": "closed"
+    },
+    {
+      "error": "application not found",
+      "id": "missing",
+      "outcome": "not-found"
+    }
+  ]
+}
