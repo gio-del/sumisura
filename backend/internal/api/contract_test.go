@@ -437,6 +437,24 @@ func contractFixtures() []contractFixture {
 			s := newPopulatedScenario(t)
 			return call(t, http.MethodPatch, s.server.URL+"/api/applications/"+s.globexID+"/status", map[string]any{"status": "interviewing"}, http.StatusOK)
 		}},
+		{"close-stale-applications", "POST /api/applications/close-stale", func(t *testing.T) []byte {
+			s := newPopulatedScenario(t)
+			path := filepath.Join(s.dataDir, "applications", s.globexID+".md")
+			raw, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			old := time.Now().Add(-30 * 24 * time.Hour).UTC().Format(time.RFC3339Nano)
+			aged := regexp.MustCompile(`(?m)^statusUpdatedAt:.*$`).ReplaceAllString(string(raw), "statusUpdatedAt: \""+old+"\"")
+			writeFile(t, path, aged)
+			version, err := tracking.ApplicationVersion(s.dataDir, s.globexID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return call(t, http.MethodPost, s.server.URL+"/api/applications/close-stale", map[string]any{
+				"items": []map[string]string{{"id": s.globexID, "version": version}, {"id": "missing", "version": ""}},
+			}, http.StatusOK)
+		}},
 		{"update-application-method", "PATCH /api/applications/{id}/method", func(t *testing.T) []byte {
 			s := newPopulatedScenario(t)
 			return call(t, http.MethodPatch, s.server.URL+"/api/applications/"+s.globexID+"/method", map[string]any{"kind": "portal", "value": "https://jobs.example/globex/apply"}, http.StatusOK)

@@ -70,6 +70,43 @@ func updateApplicationStatusHandler(dataDir string) http.HandlerFunc {
 	}
 }
 
+type closeStaleRequest struct {
+	Items []tracking.CloseStaleItem `json:"items"`
+}
+
+// closeStaleResponse answers POST /api/applications/close-stale with one
+// result per requested id, in request order (issue #348).
+type closeStaleResponse struct {
+	Closed  int                          `json:"closed"`
+	Results []tracking.CloseStaleResult `json:"results"`
+}
+
+// closeStaleApplicationsHandler moves the listed stale Sent Applications to
+// Withdrawn with close reason no-response. Each item carries its own version
+// token; a conflict or a refusal on one never stops the rest, so the request
+// itself answers 200 and the outcome of each id is in the body.
+func closeStaleApplicationsHandler(dataDir string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var req closeStaleRequest
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			http.Error(w, "invalid JSON body: "+err.Error(), http.StatusBadRequest)
+			return
+		}
+		if len(req.Items) == 0 {
+			http.Error(w, "items must list at least one Application", http.StatusBadRequest)
+			return
+		}
+		results := tracking.CloseStaleApplications(dataDir, req.Items, time.Now(), tracking.DefaultStaleThreshold)
+		resp := closeStaleResponse{Results: results}
+		for _, res := range results {
+			if res.Outcome == tracking.CloseStaleClosed {
+				resp.Closed++
+			}
+		}
+		writeJSON(w, http.StatusOK, resp)
+	}
+}
+
 type recordGenerationRequest struct {
 	Slug             string                         `json:"slug"`
 	CVPath           string                         `json:"cvPath"`
