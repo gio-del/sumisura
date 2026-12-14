@@ -856,6 +856,12 @@ export default function GenerationPage() {
               re-render.
             </p>
           )}
+          {render.coverLetterPageCount !== undefined && render.coverLetterPageCount > 1 && (
+            <p role="alert" className="font-medium text-destructive">
+              The Cover Letter rendered to {render.coverLetterPageCount} pages — it should be one. Shorten the
+              letter above and re-render.
+            </p>
+          )}
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <ParsabilityBadge result={render.atsReports.cv} label="CV" />
             {render.atsReports.coverLetter && (

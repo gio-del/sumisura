@@ -220,17 +220,14 @@ func TestPDF_CouldNotRun_ExitsTwo(t *testing.T) {
 	}
 }
 
-// TestPDF_ATSReport_TermsContactAndReportFile is issue #198 from the
-// skill's side: with the Job Description and the Cover Letter, cvcheck
-// prints contact and term coverage, and --report-out writes the same
-// ats-report.json Render writes, for the skill to attach to the record.
-func TestPDF_ATSReport_TermsContactAndReportFile(t *testing.T) {
-	root := writeFixtureProject(t)
-	mustWrite(t, filepath.Join(root, "data", "projects", "cluster.md"), "---\nname: Cluster\nstart: \"2021\"\nend: \"2021\"\ntags:\n  - Kubernetes\n---\n\n- Ran a cluster.\n")
-	renderFixture(t, root, assembledData("en", []string{"Shipped things in Go."}))
-	mustWrite(t, filepath.Join(root, "output", "acme-corp", "job-description.txt"), "We write Go and run Kubernetes.")
+func renderCoverLetterFixture(t *testing.T, root, body string) {
+	t.Helper()
+	encoded, err := json.Marshal(body)
+	if err != nil {
+		t.Fatal(err)
+	}
 	mustWrite(t, filepath.Join(root, "output", "acme-corp", "cover-letter-data.json"),
-		`{"name": "Jane Doe", "location": "Example City", "email": "jane.doe@example.com", "phone": "+1 555 0100", "linkedin": "janedoe", "github": "janedoe", "body": "Dear Acme,\n\nHello."}`)
+		`{"name": "Jane Doe", "location": "Example City", "email": "jane.doe@example.com", "phone": "+1 555 0100", "linkedin": "janedoe", "github": "janedoe", "body": `+string(encoded)+`}`)
 	tmpl, err := os.ReadFile(filepath.Join("..", "..", "..", "template", "cover-letter.typ"))
 	if err != nil {
 		t.Fatal(err)
@@ -241,6 +238,46 @@ func TestPDF_ATSReport_TermsContactAndReportFile(t *testing.T) {
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("typst compile: %v\n%s", err, out)
 	}
+}
+
+// A Cover Letter that runs onto a second page is flagged, non-blocking.
+func TestPDF_LongCoverLetter_WarnsWithPageCount(t *testing.T) {
+	root := writeFixtureProject(t)
+	renderFixture(t, root, assembledData("en", []string{"Shipped things in Go."}))
+	renderCoverLetterFixture(t, root, strings.Repeat("This paragraph makes the letter longer than a page.\n\n", 60))
+
+	res := runCLI(t, root, nil, append(pdfArgs,
+		"--cover-letter", "output/acme-corp/cover-letter.pdf", "--cover-letter-data", "output/acme-corp/cover-letter-data.json", "--json")...)
+
+	if res.exitCode != 1 {
+		t.Fatalf("exit = %d, want 1; stdout=%q stderr=%q", res.exitCode, res.stdout, res.stderr)
+	}
+	var out struct {
+		CoverLetterPageCount int `json:"coverLetterPageCount"`
+	}
+	if err := json.Unmarshal([]byte(res.stdout), &out); err != nil {
+		t.Fatal(err)
+	}
+	if out.CoverLetterPageCount < 2 {
+		t.Errorf("coverLetterPageCount = %d, want >= 2", out.CoverLetterPageCount)
+	}
+	res = runCLI(t, root, nil, append(pdfArgs,
+		"--cover-letter", "output/acme-corp/cover-letter.pdf", "--cover-letter-data", "output/acme-corp/cover-letter-data.json")...)
+	if !strings.Contains(res.stdout, "Cover Letter page count: 2") && !strings.Contains(res.stdout, "Cover Letter page count: 3") {
+		t.Errorf("expected the warning in text output, got %q", res.stdout)
+	}
+}
+
+// TestPDF_ATSReport_TermsContactAndReportFile is issue #198 from the
+// skill's side: with the Job Description and the Cover Letter, cvcheck
+// prints contact and term coverage, and --report-out writes the same
+// ats-report.json Render writes, for the skill to attach to the record.
+func TestPDF_ATSReport_TermsContactAndReportFile(t *testing.T) {
+	root := writeFixtureProject(t)
+	mustWrite(t, filepath.Join(root, "data", "projects", "cluster.md"), "---\nname: Cluster\nstart: \"2021\"\nend: \"2021\"\ntags:\n  - Kubernetes\n---\n\n- Ran a cluster.\n")
+	renderFixture(t, root, assembledData("en", []string{"Shipped things in Go."}))
+	mustWrite(t, filepath.Join(root, "output", "acme-corp", "job-description.txt"), "We write Go and run Kubernetes.")
+	renderCoverLetterFixture(t, root, "Dear Acme,\n\nHello.")
 
 	res := runCLI(t, root, nil, append(pdfArgs,
 		"--job-description", "output/acme-corp/job-description.txt",
@@ -255,6 +292,7 @@ func TestPDF_ATSReport_TermsContactAndReportFile(t *testing.T) {
 		"Job Description terms in the text layer: 1 of 2",
 		"not on this CV: Kubernetes",
 		"Cover Letter ATS-parsability: ok",
+		"Cover Letter page count: 1",
 	} {
 		if !strings.Contains(res.stdout, want) {
 			t.Errorf("stdout missing %q:\n%s", want, res.stdout)

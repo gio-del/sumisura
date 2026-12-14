@@ -233,6 +233,9 @@ func describeLanguage(detected string) string {
 type pdfOutput struct {
 	generation.RenderedCVCheck
 	CoverLetterATSReport *generation.ATSReport `json:"coverLetterAtsReport,omitempty"`
+	// CoverLetterPageCount is set with CoverLetterATSReport; a letter should
+	// fit one page.
+	CoverLetterPageCount int `json:"coverLetterPageCount,omitempty"`
 	// JobTerms is set when a Job Description was given and a text layer was
 	// read: its recurring terms the CV and Cover Letter do not contain.
 	JobTerms *generation.JobTermCheck `json:"jobTerms,omitempty"`
@@ -294,11 +297,12 @@ func runPDF(args []string, stdout, stderr io.Writer) int {
 		if err != nil {
 			return unavailable(stderr, fmt.Errorf("reading cover letter data: %w", err))
 		}
-		report, err := generation.CheckRenderedCoverLetter(*coverLetterPath, clData)
+		check, err := generation.CheckRenderedCoverLetter(*coverLetterPath, clData)
 		if err != nil {
 			return unavailable(stderr, fmt.Errorf("cover letter: %w", err))
 		}
-		out.CoverLetterATSReport = &report
+		out.CoverLetterATSReport = &check.ATSReport
+		out.CoverLetterPageCount = check.PageCount
 	}
 
 	if terms.JobDescription != "" {
@@ -349,7 +353,7 @@ func runPDF(args []string, stdout, stderr io.Writer) int {
 		statuses = append(statuses, out.CoverLetterATSReport.Status)
 	}
 	switch {
-	case result.PageCount != 1 || slices.Contains(statuses, generation.ParsabilityWarning) ||
+	case result.PageCount != 1 || (out.CoverLetterATSReport != nil && out.CoverLetterPageCount != 1) || slices.Contains(statuses, generation.ParsabilityWarning) ||
 		result.LanguageWarning != "" || len(result.TimelineWarnings) > 0 || len(result.UnicodeWarnings) > 0 || len(result.ClientNameWarnings) > 0 ||
 		(out.JobTerms != nil && len(out.JobTerms.Missing) > 0):
 		return exitFlagged
@@ -367,6 +371,14 @@ func printPDF(w io.Writer, out pdfOutput) {
 		fmt.Fprintln(w, "Page count: 1")
 	} else {
 		fmt.Fprintf(w, "Page count: %d (a Tailored CV must be one page — trim Selection and re-render)\n", r.PageCount)
+	}
+
+	if out.CoverLetterATSReport != nil {
+		if out.CoverLetterPageCount == 1 {
+			fmt.Fprintln(w, "Cover Letter page count: 1")
+		} else {
+			fmt.Fprintf(w, "Cover Letter page count: %d (warning: a Cover Letter should fit one page — shorten the body and re-render)\n", out.CoverLetterPageCount)
+		}
 	}
 
 	printATSReport(w, "ATS-parsability", r.ATSReport)

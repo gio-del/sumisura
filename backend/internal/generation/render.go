@@ -67,11 +67,14 @@ type RenderRequest struct {
 // Slug is the directory Render actually wrote — derived from, and not
 // equal to, RenderRequest.Slug — and is what a GenerationRecord must store.
 type RenderResult struct {
-	Slug            string     `json:"slug"`
-	CVPath          string     `json:"cvPath"`
-	CoverLetterPath string     `json:"coverLetterPath,omitempty"`
-	CVPageCount     int        `json:"cvPageCount"`
-	ATSReports      ATSReports `json:"atsReports"`
+	Slug            string `json:"slug"`
+	CVPath          string `json:"cvPath"`
+	CoverLetterPath string `json:"coverLetterPath,omitempty"`
+	CVPageCount     int    `json:"cvPageCount"`
+	// CoverLetterPageCount is set only when a Cover Letter was rendered; a
+	// letter should fit one page, and Visual Review warns when it does not.
+	CoverLetterPageCount int        `json:"coverLetterPageCount,omitempty"`
+	ATSReports           ATSReports `json:"atsReports"`
 }
 
 type cvExperience struct {
@@ -240,6 +243,11 @@ func Render(projectRoot, dataDir string, req RenderRequest) (RenderResult, error
 			return RenderResult{}, err
 		}
 		result.CoverLetterPath = clRelPath
+		clPages, err := countPDFPages(filepath.Join(projectRoot, clRelPath))
+		if err != nil {
+			return RenderResult{}, fmt.Errorf("counting rendered cover letter pages: %w", err)
+		}
+		result.CoverLetterPageCount = clPages
 		clReport := buildATSReport(filepath.Join(projectRoot, clRelPath), coverLetterExpectedFields(cl), "", nil)
 		result.ATSReports.CoverLetter = &clReport
 
