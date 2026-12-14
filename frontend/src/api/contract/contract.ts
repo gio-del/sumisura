@@ -22,6 +22,7 @@ import type {
   SetupCheck,
   JobListingResponse,
   FreshnessBatchResult,
+  CloseStaleResponse,
   JobListingSearchRow,
   JobListingSummaryWithApplication,
   JobListingDetail,
@@ -87,6 +88,7 @@ import type suggestContact from './fixtures/suggest-contact.json'
 import type resolveJobListing from './fixtures/resolve-job-listing.json'
 import type checkFreshness from './fixtures/check-freshness.json'
 import type checkAllFreshness from './fixtures/check-all-freshness.json'
+import type closeStaleApplications from './fixtures/close-stale-applications.json'
 import type archiveJobListing from './fixtures/archive-job-listing.json'
 import type unarchiveJobListing from './fixtures/unarchive-job-listing.json'
 import type listApplicationsPopulated from './fixtures/list-applications.populated.json'
@@ -320,6 +322,7 @@ export const postResolve: Contract<typeof resolveJobListing, JobListingWithAppli
 export const postCheckFreshness: Contract<typeof checkFreshness, JobListingResponse, 'POST /api/job-listings/{id}/check-freshness'> =
   true
 export const postCheckAllFreshness: Contract<typeof checkAllFreshness, FreshnessBatchResult, 'POST /api/job-listings/check-freshness'> = true
+export const postCloseStale: Contract<typeof closeStaleApplications, CloseStaleResponse, 'POST /api/applications/close-stale'> = true
 export const postArchive: Contract<typeof archiveJobListing, JobListingResponse, 'POST /api/job-listings/{id}/archive'> = true
 export const postUnarchive: Contract<typeof unarchiveJobListing, JobListingResponse, 'POST /api/job-listings/{id}/unarchive'> = true
 

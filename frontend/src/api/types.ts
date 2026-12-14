@@ -826,6 +826,22 @@ export interface FreshnessBatchResult {
   errors: { id: string; error: string }[]
 }
 
+// CloseStaleResult is the outcome for one Application of
+// POST /api/applications/close-stale (issue #348): only 'closed' changed
+// anything; the other outcomes left the record untouched.
+export type CloseStaleOutcome = 'closed' | 'conflict' | 'not-stale' | 'not-found' | 'failed'
+
+export interface CloseStaleResult {
+  id: string
+  outcome: CloseStaleOutcome
+  error?: string
+}
+
+export interface CloseStaleResponse {
+  closed: number
+  results: CloseStaleResult[]
+}
+
 // JobListingResponse is what the check-freshness, archive and unarchive
 // actions answer with: the updated Job Listing alone, since none of them
 // touches the Application.

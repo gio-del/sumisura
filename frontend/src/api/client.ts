@@ -35,6 +35,7 @@ import type {
   JobListing,
   JobListingResponse,
   FreshnessBatchResult,
+  CloseStaleResponse,
   JobListingSearchRow,
   JobListingDetail,
   JobListingWithApplication,
@@ -540,6 +541,18 @@ export function updateApplicationStatus(
     method: 'PATCH',
     headers: jsonHeaders(version),
     body: JSON.stringify(closeReason ? { status, closeReason } : { status }),
+  })
+}
+
+// closeStaleApplications moves the listed stale Applications to Withdrawn
+// with close reason no-response (issue #348). Each item carries the version
+// token the page read it at; the answer has one outcome per id, and a
+// conflict or refusal on one never stops the others.
+export function closeStaleApplications(items: { id: string; version: string | undefined }[]): Promise<CloseStaleResponse> {
+  return request('/api/applications/close-stale', {
+    method: 'POST',
+    headers: jsonHeaders(),
+    body: JSON.stringify({ items: items.map(({ id, version }) => ({ id, version: version ?? '' })) }),
   })
 }
 

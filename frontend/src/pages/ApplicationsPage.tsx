@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { exportApplicationsCsvUrl, followUpsIcsUrl, isConflict, jobListingLogoUrl, listApplications, updateApplicationStatus } from '@/api/client'
+import { closeStaleApplications, exportApplicationsCsvUrl, followUpsIcsUrl, isConflict, jobListingLogoUrl, listApplications, updateApplicationStatus } from '@/api/client'
 import type { Application, ApplicationGroups, ApplicationStatus, CloseReason, JobListingSummaryWithApplication } from '@/api/types'
 import type { RALRange } from '@/api/types'
 import ApplicationStatusControl from '@/components/ApplicationStatusControl'
+import CloseStaleDialog from '@/components/CloseStaleDialog'
 import ConflictAlert from '@/components/ConflictAlert'
 import RALBadge from '@/components/RALBadge'
 import StaleBadge from '@/components/StaleBadge'
@@ -51,6 +52,7 @@ export default function ApplicationsPage() {
   // Application changed on disk since this view was loaded (issue #89).
   const [conflict, setConflict] = useState(false)
   const [reloading, setReloading] = useState(false)
+  const [closingStale, setClosingStale] = useState(false)
   // tab is the Status shown on a phone, one column at a time; null means the
   // first group that has something in it.
   const [tab, setTab] = useState<ApplicationStatus | null>(null)
@@ -92,6 +94,39 @@ export default function ApplicationsPage() {
     }
   }
 
+  // Closing in bulk sends each Application's own token. The answer has one
+  // outcome per id: a conflict (changed on disk) or a refusal (no longer
+  // stale) leaves that record untouched and never stops the others, and the
+  // view is re-read either way so it shows what is really on disk.
+  async function handleCloseStale(items: JobListingSummaryWithApplication[]) {
+    setStatusError(null)
+    setConflict(false)
+    setClosingStale(true)
+    try {
+      const result = await closeStaleApplications(items.map((i) => ({ id: i.application.id, version: i.application.version })))
+      if (result.results.some((r) => r.outcome === 'conflict')) setConflict(true)
+      const refused = result.results.filter((r) => r.outcome !== 'closed' && r.outcome !== 'conflict')
+      if (refused.length > 0) {
+        const names = new Map(items.map((i) => [i.application.id, jobListingHeading(i.jobListing)]))
+        setStatusError(
+          `${result.closed} closed, ${refused.length} left as they were: ` +
+            refused.map((r) => `${names.get(r.id) ?? r.id} (${r.error ?? r.outcome})`).join('; '),
+        )
+      }
+    } catch (err) {
+      setStatusError(errorMessage(err))
+      setClosingStale(false)
+      return
+    }
+    try {
+      setData(await listApplications())
+    } catch (err) {
+      setStatusError(`Applications closed, but the view could not refresh: ${errorMessage(err)}`)
+    } finally {
+      setClosingStale(false)
+    }
+  }
+
   async function handleReloadAfterConflict() {
     setReloading(true)
     try {
@@ -112,13 +147,15 @@ export default function ApplicationsPage() {
     )
   if (!data) return <p>Loading…</p>
 
+  const staleSent = (data.groups.find((g) => g.status === 'sent')?.items ?? []).filter((i) => i.application.isStale)
   const activeStatus = tab ?? (data.groups.find((g) => g.count > 0) ?? data.groups[0])?.status
 
   return (
     <>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="mb-0">Applications</h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <CloseStaleDialog candidates={staleSent} busy={closingStale} onConfirm={handleCloseStale} />
           <Button asChild variant="outline">
             <a href={followUpsIcsUrl()} download>
               Add to calendar
