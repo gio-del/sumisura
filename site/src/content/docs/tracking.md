@@ -83,6 +83,14 @@ Each Application carries:
 The Applications view groups everything by status, and floats stale
 applications — nothing has moved for two weeks — to the top of their group.
 
+**Close stale Applications** on the Applications page lists the stale
+applications still at Sent, each ticked, and moves the ones you confirm to
+Withdrawn with the close reason "No response", keeping their history. An
+application with a follow-up date still ahead is not stale and is never
+offered, and neither are those at Interviewing or Offer. Nothing is sent to
+anyone. If one changed on disk since the page loaded it is left as it was and
+the rest are still closed.
+
 **Export CSV** on the Applications page downloads every application, archived
 ones too (an `archived` column tells them apart), as a CSV for a spreadsheet:
 company, title, location, status, saved and last-status-change dates, salary
