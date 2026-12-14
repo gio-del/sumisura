@@ -67,14 +67,14 @@ type RenderRequest struct {
 // Slug is the directory Render actually wrote — derived from, and not
 // equal to, RenderRequest.Slug — and is what a GenerationRecord must store.
 type RenderResult struct {
-	Slug            string     `json:"slug"`
-	CVPath          string     `json:"cvPath"`
-	CoverLetterPath string     `json:"coverLetterPath,omitempty"`
-	CVPageCount     int        `json:"cvPageCount"`
+	Slug            string `json:"slug"`
+	CVPath          string `json:"cvPath"`
+	CoverLetterPath string `json:"coverLetterPath,omitempty"`
+	CVPageCount     int    `json:"cvPageCount"`
 	// CoverLetterPageCount is set only when a Cover Letter was rendered; a
 	// letter should fit one page, and Visual Review warns when it does not.
 	CoverLetterPageCount int        `json:"coverLetterPageCount,omitempty"`
-	ATSReports      ATSReports `json:"atsReports"`
+	ATSReports           ATSReports `json:"atsReports"`
 }
 
 type cvExperience struct {
