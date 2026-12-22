@@ -86,6 +86,11 @@ example `https://sumisura-box.tail1234.ts.net`. To stop serving, run
 `tailscale serve` terminates HTTPS and tells Sumisura so in
 `X-Forwarded-Proto: https`. Sumisura then marks the access cookie `Secure`.
 
+`*.ts.net` names are accepted out of the box. If you reach the app under any
+other name (your own domain on a private network, a bare hostname), list it in
+`ALLOWED_HOSTS` in `.env`, or every request gets `403`. This check stops a web
+page from reaching your Sumisura through DNS rebinding.
+
 ## 4. Open it from your phone
 
 With the Tailscale app connected, open the `https://….ts.net` address on your

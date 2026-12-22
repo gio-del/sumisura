@@ -38,7 +38,7 @@ func updateApplicationStatusHandler(dataDir string) http.HandlerFunc {
 		// origin (issue #206, ADR-0043). The validation below is unchanged
 		// and stays authoritative: the card offers only the moves the
 		// lookup called legal, and this is what decides.
-		w.Header().Set("Access-Control-Allow-Origin", "*")
+		allowExtensionCORS(w, r)
 
 		id := r.PathValue("id")
 

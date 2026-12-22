@@ -89,7 +89,7 @@ func captureLookupCORSPreflightHandler(w http.ResponseWriter, r *http.Request) {
 // encoding.
 func captureLookupHandler(dataDir string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
+		allowExtensionCORS(w, r)
 
 		var req captureLookupRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {

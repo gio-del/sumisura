@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 
 	"github.com/gio-del/sumisura/backend/internal/api"
@@ -48,6 +49,9 @@ func main() {
 	// token; the token still works for the extension and the skill.
 	lanAuthUser := os.Getenv("LAN_AUTH_USER")
 	lanAuthPassword := os.Getenv("LAN_AUTH_PASSWORD")
+	// ALLOWED_HOSTS is a comma-separated list of extra Host names to answer
+	// to, for a reverse proxy or a LAN hostname (ADR-0052).
+	allowedHosts := strings.Split(os.Getenv("ALLOWED_HOSTS"), ",")
 	// STATIC_DIR is set by the release image, which ships the production
 	// frontend build beside the binary and serves both from one port
 	// (ADR-0039). Unset — the development default — leaves the frontend to
@@ -81,6 +85,7 @@ func main() {
 		LANAuthUser:      lanAuthUser,
 		LANAuthPassword:  lanAuthPassword,
 		StaticDir:        staticDir,
+		AllowedHosts:     allowedHosts,
 	})
 
 	if lanAuthToken != "" {

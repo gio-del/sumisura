@@ -44,6 +44,10 @@ Two documented design decisions regularly look like findings and are not:
   An install exposed directly to the internet (port forwarding, a public reverse
   proxy, `tailscale funnel`) is outside the supported model.
 
+Web pages are kept out whether or not a token is set: the backend refuses an
+unknown `Host` and any foreign `Origin` on a request that changes data
+([ADR-0052](docs/adr/0052-refuse-foreign-web-pages.md)).
+
 Reports that *are* in scope include: a way to reach the API without the token
 when LAN mode is on, path traversal out of `data/`/`output/`, anything letting a
 web page a user visits reach the local API (CORS/CSRF), the browser extension

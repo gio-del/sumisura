@@ -2,6 +2,7 @@ package api_test
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 )
 
@@ -11,6 +12,24 @@ import (
 // headers and preflight the capture and lookup routes carry — and the
 // existing transition validation stays authoritative.
 
+const extensionOrigin = "moz-extension://test"
+
+// extensionRequest sends a request as the extension's background script does.
+func extensionRequest(t *testing.T, method, url, body string) *http.Response {
+	t.Helper()
+	req, err := http.NewRequest(method, url, strings.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Origin", extensionOrigin)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return resp
+}
+
 func statusPath(s lookupServer, id string) string {
 	return s.url + "/api/applications/" + id + "/status"
 }
@@ -19,23 +38,16 @@ func TestUpdateApplicationStatus_CarriesCORSHeadersAndAnswersPreflight(t *testin
 	s := newLookupServer(t)
 	id := s.save(t, "Acme", "Backend Engineer", "https://www.linkedin.com/jobs/view/4012345678/")
 
-	moved := patchJSON(t, statusPath(s, id), map[string]any{"status": "tailoring"})
+	moved := extensionRequest(t, http.MethodPatch, statusPath(s, id), `{"status":"tailoring"}`)
 	defer moved.Body.Close()
 	if moved.StatusCode != http.StatusOK {
 		t.Fatalf("expected the move to succeed, got %d", moved.StatusCode)
 	}
-	if got := moved.Header.Get("Access-Control-Allow-Origin"); got != "*" {
+	if got := moved.Header.Get("Access-Control-Allow-Origin"); got != extensionOrigin {
 		t.Errorf("expected the response to carry CORS, got %q", got)
 	}
 
-	req, err := http.NewRequest(http.MethodOptions, statusPath(s, id), nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	preflight, err := http.DefaultClient.Do(req)
-	if err != nil {
-		t.Fatal(err)
-	}
+	preflight := extensionRequest(t, http.MethodOptions, statusPath(s, id), "")
 	defer preflight.Body.Close()
 	if preflight.StatusCode != http.StatusNoContent {
 		t.Errorf("expected the preflight answered with 204, got %d", preflight.StatusCode)

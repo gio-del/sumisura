@@ -297,20 +297,13 @@ func TestCaptureLookup_WritesNothing(t *testing.T) {
 func TestCaptureLookup_CarriesCORSHeadersAndAnswersPreflight(t *testing.T) {
 	s := newLookupServer(t)
 
-	resp := postJSON(t, s.url+lookupPath, map[string]any{"url": "https://example.com/x", "company": "Acme"})
+	resp := extensionRequest(t, http.MethodPost, s.url+lookupPath, `{"url":"https://example.com/x","company":"Acme"}`)
 	defer resp.Body.Close()
-	if got := resp.Header.Get("Access-Control-Allow-Origin"); got != "*" {
+	if got := resp.Header.Get("Access-Control-Allow-Origin"); got != extensionOrigin {
 		t.Errorf("expected the response to carry CORS, got %q", got)
 	}
 
-	req, err := http.NewRequest(http.MethodOptions, s.url+lookupPath, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	preflight, err := http.DefaultClient.Do(req)
-	if err != nil {
-		t.Fatal(err)
-	}
+	preflight := extensionRequest(t, http.MethodOptions, s.url+lookupPath, "")
 	defer preflight.Body.Close()
 	if preflight.StatusCode != http.StatusNoContent {
 		t.Errorf("expected the preflight answered with 204, got %d", preflight.StatusCode)

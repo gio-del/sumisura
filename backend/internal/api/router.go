@@ -73,6 +73,11 @@ type RouterConfig struct {
 	LANAuthUser     string
 	LANAuthPassword string
 
+	// AllowedHosts are extra Host names the API answers to, besides
+	// localhost, IP addresses and *.ts.net (ALLOWED_HOSTS, ADR-0052): the
+	// name of a reverse proxy, or a LAN hostname.
+	AllowedHosts []string
+
 	// StaticDir is the directory holding the production frontend build
 	// (index.html plus hashed assets/) for the backend to serve alongside
 	// the API — one image, one port, no CORS (ADR-0039). Empty — the
@@ -214,10 +219,11 @@ func NewRouter(cfg RouterConfig) http.Handler {
 	if cfg.StaticDir != "" {
 		mux.Handle("/", staticHandler(cfg.StaticDir))
 	}
-	if access.token == "" {
-		return handler
+	if access.token != "" {
+		handler = requireLANToken(access, newAttemptLimiter(nil), handler)
 	}
-	return requireLANToken(access, newAttemptLimiter(nil), handler)
+	// Outermost, and always on: it runs before the LAN gate (ADR-0052).
+	return guardOrigin(cfg.AllowedHosts, handler)
 }
 
 func healthHandler(w http.ResponseWriter, r *http.Request) {
