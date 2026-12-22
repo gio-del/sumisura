@@ -79,6 +79,7 @@ charges your key.
 |---|---|
 | `BIND_ADDR` | `127.0.0.1` by default. See [LAN-reachable mode](./lan-mode.md). |
 | `SUMISURA_API_URL` | Where the `tailor-cv` skill reaches the backend, `http://127.0.0.1:8080` by default. Set it in `.env` when the app runs on another machine, such as a home server; the skill reads it, the backend does not. |
+| `ALLOWED_HOSTS` | Extra host names the backend answers to, comma-separated, without scheme. `localhost`, IP addresses and `*.ts.net` are always accepted; a request under any other name gets `403`. Set it for a reverse proxy, a `.local` name or a bare hostname, including one used in `SUMISURA_API_URL`. |
 | `LAN_AUTH_TOKEN` | Shared token required in LAN mode. Unset means the check is off. |
 | `LAN_AUTH_USER` | With `LAN_AUTH_PASSWORD`, lets a browser sign in with a username and password instead of the token. Needs `LAN_AUTH_TOKEN`; set both or neither. See [LAN-reachable mode](./lan-mode.md#signing-in-with-a-username-and-password). |
 | `LAN_AUTH_PASSWORD` | The password that goes with `LAN_AUTH_USER`. Changing it signs every browser out; the token keeps working for the extension and the skill. |

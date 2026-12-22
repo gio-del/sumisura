@@ -158,7 +158,7 @@ This is separate from `duplicateWarning`, the fuzzy "this looks like a role you 
 
 At most 200 URLs per request; more is a `400`. A URL with no recognisable Posting Key is simply untracked.
 
-Like the capture route, the lookup carries CORS headers and answers an `OPTIONS` preflight without a token, because a browser strips custom headers from a preflight. The POST itself is gated in LAN mode like any other `/api` request.
+Like the capture route, the lookup carries CORS headers (for `moz-extension://` and `chrome-extension://` origins only) and answers an `OPTIONS` preflight without a token, because a browser strips custom headers from a preflight. The POST itself is gated in LAN mode like any other `/api` request.
 
 ### Correcting a Job Listing
 
@@ -228,7 +228,7 @@ This gate is on the extension route only. `POST /api/job-listings` and the ATS b
 | `GET /api/applications/follow-ups.ics` | Downloads an iCalendar file with one all-day event per open Application (not Rejected, Withdrawn or Offer, not archived) that has a follow-up date, plus one timed event per future interview. Each event has a stable UID, so importing it again updates rather than duplicates. |
 | `GET /api/applications/offers` | The Applications in Offer, newest offer first, with Location, RAL Range, the date of the offer and the latest Notes. Archived Job Listings are left out. |
 | `POST /api/applications/close-stale` | Closes stale Applications in bulk as no response: `{"items": [{"id", "version"}]}`, each moved from Sent to Withdrawn with close reason `no-response` and a Status history entry. Each item is checked against its own `version` (as `If-Match` would be); the answer is 200 with `{closed, results}`, one `{id, outcome, error}` per item in order, where `outcome` is `closed`, `conflict` (changed on disk), `not-stale` (not at Sent, or no longer stale, for example a future follow-up date), `not-found` or `failed`. Only `closed` changes anything, and one item failing never stops the others. 400 for an empty list. |
-| `PATCH /api/applications/{id}/status` | Moves the Application to another Status. An optional `closeReason` (`no-response`, `rejected-after-screening`, `rejected-after-interview`, `salary-mismatch`, `position-closed`, `other`) is accepted only when moving to Rejected or Withdrawn, else 400; moving to any other Status clears it. Honours `If-Match`. Carries CORS headers, for the browser extension's card. |
+| `PATCH /api/applications/{id}/status` | Moves the Application to another Status. An optional `closeReason` (`no-response`, `rejected-after-screening`, `rejected-after-interview`, `salary-mismatch`, `position-closed`, `other`) is accepted only when moving to Rejected or Withdrawn, else 400; moving to any other Status clears it. Honours `If-Match`. Carries CORS headers for extension origins only, for the browser extension's card. |
 | `OPTIONS /api/applications/{id}/status` | CORS preflight for that move. Ungated. |
 | `PATCH /api/applications/{id}/method` | Corrects the Application Method. |
 | `POST /api/applications/{id}/contacts` | Adds a Contact (`{"name": "…", "email": "…", "role": "recruiter", "detail": "…"}`): `email` is required, `role` is `recruiter`, `manager`, `referral` or `other` (default `other`), `name` and `detail` (a phone number or link) are optional. The server assigns the `id`. Returns 201 with the Application. Honours `If-Match`. |

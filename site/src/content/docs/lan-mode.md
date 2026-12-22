@@ -42,6 +42,10 @@ Requests with neither get `401`. Changing `LAN_AUTH_TOKEN` and restarting signs
 every device out. Leaving it unset skips the check entirely, so a plain
 `docker compose up` behaves exactly as before.
 
+Open the app by IP address (`http://192.168.1.20:8080`). To use a name such as
+`mybox.local` instead, list it in `ALLOWED_HOSTS` (see
+[Configuration](./configuration.md)); other names get `403`.
+
 ## Signing in with a username and password
 
 A token is awkward to type on a phone and is not what a password manager

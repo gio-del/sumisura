@@ -626,12 +626,12 @@ func captureJobListingCORSPreflightHandler(w http.ResponseWriter, r *http.Reques
 }
 
 // corsPreflight answers a preflight for one of the routes the extension
-// calls cross-origin. If-Match is allowed because the card presents the
+// calls cross-origin; only an extension origin is allowed. If-Match is allowed because the card presents the
 // Application's version token on a Status move, exactly as the frontend
 // does (issue #89).
 func corsPreflight(method string) http.HandlerFunc {
-	return func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
+	return func(w http.ResponseWriter, r *http.Request) {
+		allowExtensionCORS(w, r)
 		w.Header().Set("Access-Control-Allow-Methods", method+", OPTIONS")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, If-Match, "+lanAuthHeader)
 		w.WriteHeader(http.StatusNoContent)
@@ -644,7 +644,7 @@ func corsPreflight(method string) http.HandlerFunc {
 // reuses POST /api/job-listings from the frontend.
 func captureJobListingFromExtensionHandler(dataDir string, client tracking.Client, doer tracking.HTTPDoer) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
+		allowExtensionCORS(w, r)
 
 		var req captureJobListingRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {

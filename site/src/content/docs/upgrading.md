@@ -136,6 +136,13 @@ contact until it is migrated.
 
 ## Version-specific notes
 
+### Next release — unknown host names are refused
+
+The backend now answers only to `localhost`, IP addresses and `*.ts.net`. If you
+open the app, or point `SUMISURA_API_URL`, at any other name (a reverse proxy,
+`mybox.local`, a bare hostname), add it to `ALLOWED_HOSTS` in `.env`, and copy
+the new `ALLOWED_HOSTS` line into your compose file if you keep your own.
+
 ### 0.4.0 — one Job Listing per posting, and a card that knows what you track
 
 Two things to do, in this order.
