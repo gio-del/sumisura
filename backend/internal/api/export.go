@@ -3,6 +3,7 @@ package api
 import (
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"strconv"
@@ -39,7 +40,9 @@ func exportDataHandler(dataDir string) http.HandlerFunc {
 		w.Header().Set("Content-Length", strconv.FormatInt(size, 10))
 		// A failure here means the client went away; the status is already
 		// sent and Content-Length tells it the download is incomplete.
-		_, _ = io.Copy(w, archive)
+		if _, err := io.Copy(w, archive); err != nil {
+			log.Printf("api: sending export archive: %v", err)
+		}
 	}
 }
 
@@ -74,6 +77,10 @@ func writeExportArchive(f *os.File, dataDir string, scope tracking.ExportScope) 
 }
 
 func removeTempFile(f *os.File) {
-	_ = f.Close()
-	_ = os.Remove(f.Name())
+	if err := f.Close(); err != nil {
+		log.Printf("api: closing export temporary file: %v", err)
+	}
+	if err := os.Remove(f.Name()); err != nil {
+		log.Printf("api: removing export temporary file: %v", err)
+	}
 }
