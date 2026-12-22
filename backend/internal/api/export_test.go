@@ -3,6 +3,7 @@ package api_test
 import (
 	"archive/zip"
 	"bytes"
+	"crypto/rand"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -19,6 +20,8 @@ func TestExportData_ReturnsZipOfJobsAndApplications(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeFile(t, filepath.Join(dataDir, "jobs", "acme.md"), "---\ncompany: Acme\n---\n")
+	tmpDir := t.TempDir()
+	t.Setenv("TMPDIR", tmpDir)
 
 	server := httptest.NewServer(api.NewRouter(api.RouterConfig{DataDir: dataDir, GenerationClient: &fakeGenerationClient{}}))
 	defer server.Close()
@@ -46,6 +49,12 @@ func TestExportData_ReturnsZipOfJobsAndApplications(t *testing.T) {
 	if len(body) == 0 {
 		t.Fatalf("expected a non-empty archive body")
 	}
+	if resp.ContentLength != int64(len(body)) {
+		t.Errorf("Content-Length = %d, want %d", resp.ContentLength, len(body))
+	}
+	// The handler removes the file after sending the body; Close waits for it.
+	server.Close()
+	assertEmptyDir(t, tmpDir)
 
 	zr, err := zip.NewReader(bytes.NewReader(body), int64(len(body)))
 	if err != nil {
@@ -103,6 +112,63 @@ func TestExportData_JobsPathIsAFileNotDirectory_Returns500(t *testing.T) {
 
 	if resp.StatusCode < 500 {
 		t.Fatalf("expected a 5xx response when data/jobs isn't a directory, got %d", resp.StatusCode)
+	}
+}
+
+func TestExportData_ReadErrorMidExport_Returns500WithoutZipBytes(t *testing.T) {
+	dataDir := seedDataDir(t)
+	tmpDir := t.TempDir()
+	t.Setenv("TMPDIR", tmpDir)
+	if err := os.MkdirAll(filepath.Join(dataDir, "jobs"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// Random bytes don't compress, so the archive outgrows the zip writer's
+	// 4 KB buffer before the walk reaches the unreadable entry.
+	for _, name := range []string{"a.md", "b.md", "c.md"} {
+		content := make([]byte, 8<<10)
+		if _, err := rand.Read(content); err != nil {
+			t.Fatal(err)
+		}
+		writeFile(t, filepath.Join(dataDir, "jobs", name), string(content))
+	}
+	// A dangling symlink fails to read whoever runs the test, root included.
+	if err := os.Symlink(filepath.Join(dataDir, "missing"), filepath.Join(dataDir, "jobs", "z.md")); err != nil {
+		t.Fatal(err)
+	}
+
+	server := httptest.NewServer(api.NewRouter(api.RouterConfig{DataDir: dataDir, GenerationClient: &fakeGenerationClient{}}))
+	defer server.Close()
+
+	resp, err := http.Get(server.URL + "/api/export")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusInternalServerError {
+		t.Fatalf("expected 500, got %d", resp.StatusCode)
+	}
+	if cd := resp.Header.Get("Content-Disposition"); cd != "" {
+		t.Errorf("expected no Content-Disposition, got %q", cd)
+	}
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(body, []byte("PK\x03\x04")) {
+		t.Errorf("expected no zip bytes in the error response, got %d bytes", len(body))
+	}
+	assertEmptyDir(t, tmpDir)
+}
+
+func assertEmptyDir(t *testing.T, dir string) {
+	t.Helper()
+	left, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(left) != 0 {
+		t.Errorf("expected the temporary file to be removed, found %d", len(left))
 	}
 }
 
