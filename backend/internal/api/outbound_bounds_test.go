@@ -4,8 +4,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -29,18 +27,13 @@ func TestCheckAllFreshness_HungSiteEndsAsUnknown(t *testing.T) {
 	t.Cleanup(site.Close)
 	t.Cleanup(func() { close(release) }) // runs before site.Close
 
-	dataDir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(dataDir, "jobs"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	for _, id := range []string{"hung", "fine"} {
-		record := "---\ntitle: Engineer\ncompany: Acme\nurl: " + site.URL + "/" + id + "\nsavedAt: 2026-01-01T00:00:00Z\n---\n\nText\n"
-		if err := os.WriteFile(filepath.Join(dataDir, "jobs", id+".md"), []byte(record), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
+	dataDir := seedDataDir(t)
+	saver := httptest.NewServer(api.NewRouter(api.RouterConfig{DataDir: dataDir, GenerationClient: &fakeGenerationClient{}}))
+	defer saver.Close()
+	saveJobListingWithURL(t, saver.URL, "Hung Corp", site.URL+"/hung")
+	saveJobListingWithURL(t, saver.URL, "Fine Corp", site.URL+"/fine")
 
-	router := api.NewRouter(api.RouterConfig{DataDir: dataDir})
+	router := api.NewRouter(api.RouterConfig{DataDir: dataDir, GenerationClient: &fakeGenerationClient{}})
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "http://localhost/api/job-listings/check-freshness", nil)
 	router.ServeHTTP(rec, req)
