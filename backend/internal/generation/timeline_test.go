@@ -13,17 +13,17 @@ func strPtr(s string) *string { return &s }
 // several Client Engagements, the earliest not the one Selection led with.
 func consultancyMasterData() []masterdata.Entry {
 	return []masterdata.Entry{
-		{ID: "experience/autostrade", Type: masterdata.TypeExperience, Employer: "Quantyca", Kind: masterdata.KindConsultancy, Client: "Autostrade", Role: "Junior Data Engineer", Start: "2024-10", End: strPtr("2025-07")},
-		{ID: "experience/arcese", Type: masterdata.TypeExperience, Employer: "Quantyca", Kind: masterdata.KindConsultancy, Client: "Arcese", Role: "Junior Data Engineer", Start: "2025-07", End: strPtr("2025-11")},
+		{ID: "experience/pontevia", Type: masterdata.TypeExperience, Employer: "Brightloom", Kind: masterdata.KindConsultancy, Client: "Pontevia", Role: "Junior Data Engineer", Start: "2024-10", End: strPtr("2025-07")},
+		{ID: "experience/calderwood", Type: masterdata.TypeExperience, Employer: "Brightloom", Kind: masterdata.KindConsultancy, Client: "Calderwood", Role: "Junior Data Engineer", Start: "2025-07", End: strPtr("2025-11")},
 		// Ongoing, and the engagement that makes the tenure continuous: without
 		// it Nov 2025 -> Jun 2026 is a real gap and two Tenures is correct.
-		{ID: "experience/amplifon", Type: masterdata.TypeExperience, Employer: "Quantyca", Kind: masterdata.KindConsultancy, Client: "Amplifon", Role: "Data Engineer", Start: "2025-11", End: nil},
-		{ID: "experience/chiesi", Type: masterdata.TypeExperience, Employer: "Quantyca", Kind: masterdata.KindConsultancy, Client: "Chiesi", Role: "Data Engineer", Start: "2026-06", End: nil},
+		{ID: "experience/veltrano", Type: masterdata.TypeExperience, Employer: "Brightloom", Kind: masterdata.KindConsultancy, Client: "Veltrano", Role: "Data Engineer", Start: "2025-11", End: nil},
+		{ID: "experience/quorvex", Type: masterdata.TypeExperience, Employer: "Brightloom", Kind: masterdata.KindConsultancy, Client: "Quorvex", Role: "Data Engineer", Start: "2026-06", End: nil},
 	}
 }
 
 func renderedText(spans ...string) string {
-	return "Experience\nQuantyca S.p.A.\n" + strings.Join(spans, "\n")
+	return "Experience\nBrightloom S.p.A.\n" + strings.Join(spans, "\n")
 }
 
 // The original defect: the employer block took its dates from whichever
@@ -31,7 +31,7 @@ func renderedText(spans ...string) string {
 // months. The check must name it and say by how much.
 func TestCheckTimeline_UnderstatedEmployerTenureIsFlagged(t *testing.T) {
 	cv := cvData{Experience: []cvExperience{{
-		Employer: "Quantyca", Kind: masterdata.KindConsultancy, Client: "Arcese",
+		Employer: "Brightloom", Kind: masterdata.KindConsultancy, Client: "Calderwood",
 		Start: "2025-07", End: strPtr("2025-11"),
 		EmployerStart: "2025-07", EmployerEnd: strPtr("2025-11"),
 	}}}
@@ -50,7 +50,7 @@ func TestCheckTimeline_UnderstatedEmployerTenureIsFlagged(t *testing.T) {
 // must not narrow the tenure it claims, so the full tenure stays clean.
 func TestCheckTimeline_FullTenureWithOneEngagementSelectedIsClean(t *testing.T) {
 	cv := cvData{Experience: []cvExperience{{
-		Employer: "Quantyca", Kind: masterdata.KindConsultancy, Client: "Chiesi",
+		Employer: "Brightloom", Kind: masterdata.KindConsultancy, Client: "Quorvex",
 		Start: "2026-06", End: nil,
 		EmployerStart: "2024-10", EmployerEnd: nil,
 	}}}
@@ -84,7 +84,7 @@ func TestCheckTimeline_SpanMissingFromRenderedTextIsFlagged(t *testing.T) {
 // own (ADR-0048): the block's tenure is what the reader sees, and is enough.
 func TestCheckTimeline_GroupedEngagementNeedsNoSpanOfItsOwn(t *testing.T) {
 	cv := cvData{Experience: []cvExperience{{
-		Employer: "Quantyca", Kind: masterdata.KindConsultancy, Client: "Autostrade",
+		Employer: "Brightloom", Kind: masterdata.KindConsultancy, Client: "Pontevia",
 		Start: "2024-10", End: strPtr("2025-07"),
 		EmployerStart: "2024-10", EmployerEnd: nil,
 	}}}
@@ -98,7 +98,7 @@ func TestCheckTimeline_GroupedEngagementNeedsNoSpanOfItsOwn(t *testing.T) {
 
 func TestCheckTimeline_OngoingRenderedAsEndedIsFlagged(t *testing.T) {
 	cv := cvData{Experience: []cvExperience{{
-		Employer: "Quantyca", Kind: masterdata.KindConsultancy, Client: "Chiesi",
+		Employer: "Brightloom", Kind: masterdata.KindConsultancy, Client: "Quorvex",
 		Start: "2026-06", End: strPtr("2026-09"),
 		EmployerStart: "2024-10", EmployerEnd: nil,
 	}}}
@@ -114,7 +114,7 @@ func TestCheckTimeline_OngoingRenderedAsEndedIsFlagged(t *testing.T) {
 // they must stay silent rather than report every span as unbacked.
 func TestCheckTimeline_NoMasterDataSkipsComparisons(t *testing.T) {
 	cv := cvData{Experience: []cvExperience{{
-		Employer: "Quantyca", Kind: masterdata.KindConsultancy, Client: "Arcese",
+		Employer: "Brightloom", Kind: masterdata.KindConsultancy, Client: "Calderwood",
 		Start: "2025-07", End: strPtr("2025-11"), EmployerStart: "2024-10", EmployerEnd: nil,
 	}}}
 
@@ -127,7 +127,7 @@ func TestCheckTimeline_NoMasterDataSkipsComparisons(t *testing.T) {
 
 func TestFindSuspiciousUnicode_ZeroWidthSpaceInsideATechnologyName(t *testing.T) {
 	// The failure mode: it looks identical and an ATS keyword match misses it.
-	cv := cvData{Experience: []cvExperience{{Employer: "Quantyca", Tags: []string{"Postgre" + string(rune(0x200B)) + "SQL"}}}}
+	cv := cvData{Experience: []cvExperience{{Employer: "Brightloom", Tags: []string{"Postgre" + string(rune(0x200B)) + "SQL"}}}}
 
 	warnings := findSuspiciousUnicode(cv)
 
@@ -138,7 +138,7 @@ func TestFindSuspiciousUnicode_ZeroWidthSpaceInsideATechnologyName(t *testing.T)
 
 func TestFindSuspiciousUnicode_CleanTextIsSilent(t *testing.T) {
 	cv := cvData{
-		Experience: []cvExperience{{Employer: "Quantyca", Tags: []string{"PostgreSQL", "Apache Spark"}, Bullets: []string{"Migrated several billion rows into AWS."}}},
+		Experience: []cvExperience{{Employer: "Brightloom", Tags: []string{"PostgreSQL", "Apache Spark"}, Bullets: []string{"Migrated several billion rows into AWS."}}},
 	}
 
 	if warnings := findSuspiciousUnicode(cv); len(warnings) != 0 {

@@ -8,7 +8,7 @@ import (
 
 // findClientNames reports every assembled string that names a client whose
 // Entry sets a Client Label (issue #232). The label exists to keep the real
-// name off the CV, and Master Data bullets often name the client ("Amplifon's
+// name off the CV, and Master Data bullets often name the client ("Veltrano's
 // AI Platform"), so the label alone does not do it. The client's full name
 // is searched, and its first word when that is distinctive (four letters or
 // more), as whole words, case-insensitively.

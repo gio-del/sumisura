@@ -29,9 +29,9 @@ func TestShape_InferredFromClientWhenNotRecorded(t *testing.T) {
 // every Entry of the employer, so selecting only some of them cannot shrink
 // the employment the CV claims.
 func TestEmployerTenures_SpansAllEngagementsAndStaysOpenWhenOngoing(t *testing.T) {
-	entries := quantycaLike()
+	entries := brightloomLike()
 
-	tenures := EmployerTenures(entries, "Quantyca")
+	tenures := EmployerTenures(entries, "Brightloom")
 	if len(tenures) != 1 {
 		t.Fatalf("got %d tenures, want 1: %+v", len(tenures), tenures)
 	}
@@ -44,10 +44,10 @@ func TestEmployerTenures_SpansAllEngagementsAndStaysOpenWhenOngoing(t *testing.T
 }
 
 func TestTenureOf_IsTheSameForEveryEngagementOfOneEmployer(t *testing.T) {
-	entries := quantycaLike()
+	entries := brightloomLike()
 
 	for _, e := range entries {
-		if e.Employer != "Quantyca" {
+		if e.Employer != "Brightloom" {
 			continue
 		}
 		tenure, ok := TenureOf(entries, e)
@@ -93,12 +93,12 @@ func TestEmployerTenures_AdjacentEngagementsAreOneTenure(t *testing.T) {
 	}
 }
 
-func quantycaLike() []Entry {
+func brightloomLike() []Entry {
 	return []Entry{
-		{ID: "experience/autostrade", Type: TypeExperience, Employer: "Quantyca", Client: "Autostrade", Start: "2024-10", End: ptr("2025-07")},
-		{ID: "experience/arcese", Type: TypeExperience, Employer: "Quantyca", Client: "Arcese", Start: "2025-07", End: ptr("2025-11")},
-		{ID: "experience/amplifon", Type: TypeExperience, Employer: "Quantyca", Client: "Amplifon", Start: "2025-11", End: nil},
-		{ID: "experience/chiesi", Type: TypeExperience, Employer: "Quantyca", Client: "Chiesi", Start: "2026-06", End: nil},
-		{ID: "experience/necst", Type: TypeExperience, Employer: "NECST", Kind: KindInHouse, Start: "2024-02", End: ptr("2025-04")},
+		{ID: "experience/pontevia", Type: TypeExperience, Employer: "Brightloom", Client: "Pontevia", Start: "2024-10", End: ptr("2025-07")},
+		{ID: "experience/calderwood", Type: TypeExperience, Employer: "Brightloom", Client: "Calderwood", Start: "2025-07", End: ptr("2025-11")},
+		{ID: "experience/veltrano", Type: TypeExperience, Employer: "Brightloom", Client: "Veltrano", Start: "2025-11", End: nil},
+		{ID: "experience/quorvex", Type: TypeExperience, Employer: "Brightloom", Client: "Quorvex", Start: "2026-06", End: nil},
+		{ID: "experience/kestrel", Type: TypeExperience, Employer: "Kestrel Lab", Kind: KindInHouse, Start: "2024-02", End: ptr("2025-04")},
 	}
 }
