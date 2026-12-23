@@ -1,4 +1,4 @@
-package tracking
+package tracking_test
 
 import (
 	"context"
@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/gio-del/sumisura/backend/internal/tracking"
 )
 
 func TestListWithProblemsSkipsBrokenAndIncompleteRecords(t *testing.T) {
@@ -31,7 +33,7 @@ func TestListWithProblemsSkipsBrokenAndIncompleteRecords(t *testing.T) {
 		}
 	}
 
-	listings, problems, err := ListWithProblems(dataDir)
+	listings, problems, err := tracking.ListWithProblems(dataDir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,20 +56,19 @@ func TestListWithProblemsSkipsBrokenAndIncompleteRecords(t *testing.T) {
 	}
 
 	// A bulk close never touches the Application of a skipped Job Listing.
-	version, err := ApplicationVersion(dataDir, "broken")
+	version, err := tracking.ApplicationVersion(dataDir, "broken")
 	if err != nil {
 		t.Fatal(err)
 	}
-	results := CloseStaleApplications(dataDir, []CloseStaleItem{{ID: "broken", Version: version}}, time.Now(), DefaultStaleThreshold)
-	if results[0].Outcome != CloseStaleFailed {
+	results := tracking.CloseStaleApplications(dataDir, []tracking.CloseStaleItem{{ID: "broken", Version: version}}, time.Now(), tracking.DefaultStaleThreshold)
+	if results[0].Outcome != tracking.CloseStaleFailed {
 		t.Errorf("close stale = %+v, want failed", results[0])
 	}
 
 	// A half-done save can be repeated, without overwriting an orphan.
-	if _, found, err := findByPostingKey(dataDir, "https://example.com/jobs/2"); err != nil || found {
-		t.Errorf("half-saved listing: found = %v, err = %v", found, err)
-	}
-	listing, _, err := Save(context.Background(), dataDir, nil, nil, SaveRequest{Company: "Orphan", JobDescription: "JD"})
+	listing, _, err := tracking.Save(context.Background(), dataDir, &fakeFreshnessClient{}, nil, tracking.SaveRequest{
+		Company: "Orphan", URL: "https://example.com/jobs/2", JobDescription: "JD",
+	})
 	if err != nil {
 		t.Fatal(err)
 	}

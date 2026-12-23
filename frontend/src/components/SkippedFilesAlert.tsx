@@ -10,7 +10,7 @@ export default function SkippedFilesAlert({ problems }: { problems: { file: stri
       </p>
       <ul className="mb-0 list-disc pl-5">
         {problems.map((p) => (
-          <li key={`${p.file}: ${p.reason}`}>
+          <li key={p.file}>
             <code>{p.file}</code>: {p.reason}
           </li>
         ))}

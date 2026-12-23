@@ -218,11 +218,11 @@ func ListWithProblems(dataDir string) ([]ListingWithApplication, []RecordProblem
 		}
 		application, err := getApplication(dataDir, slug)
 		switch {
-		case errors.Is(err, os.ErrNotExist):
+		case errors.Is(err, os.ErrNotExist) && listingErr == nil:
 			report(jobsDir, slug, "no Application file at "+applicationsDir+"/"+slug+".md")
-		case err != nil:
+		case err != nil && !errors.Is(err, os.ErrNotExist):
 			report(applicationsDir, slug, err.Error())
-		case listingErr == nil:
+		case err == nil && listingErr == nil:
 			result = append(result, ListingWithApplication{JobListing: listing, Application: application})
 		}
 	}
