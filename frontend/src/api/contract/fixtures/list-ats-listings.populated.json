@@ -1,7 +1,7 @@
 [
   {
     "alreadySaved": false,
-    "description": "<p>Join us.</p>",
+    "description": "Join us.",
     "location": "Remote",
     "new": false,
     "title": "Engineer 1",
@@ -9,7 +9,7 @@
   },
   {
     "alreadySaved": false,
-    "description": "<p>Join us.</p>",
+    "description": "Join us.",
     "location": "Remote",
     "new": true,
     "title": "Engineer 2",
