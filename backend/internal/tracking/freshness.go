@@ -2,6 +2,8 @@ package tracking
 
 import (
 	"context"
+	"errors"
+	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -32,6 +34,16 @@ func CheckFreshness(ctx context.Context, dataDir string, doer HTTPDoer, id strin
 	}
 
 	status := freshness.Check(ctx, doer, listing.URL)
+
+	// The record may have been edited or deleted during the check: apply the
+	// result to what is on disk now.
+	recordMu.Lock()
+	defer recordMu.Unlock()
+
+	listing, err = rereadJobListing(dataDir, listing)
+	if err != nil {
+		return JobListing{}, err
+	}
 	listing.FreshnessStatus = toFreshnessStatus(status)
 	listing.FreshnessCheckedAt = time.Now().UTC().Format(time.RFC3339Nano)
 
@@ -114,6 +126,10 @@ func CheckAllFreshness(ctx context.Context, dataDir string, doer HTTPDoer) (Fres
 			after, err := CheckFreshness(ctx, dataDir, doer, before.ID)
 			mu.Lock()
 			defer mu.Unlock()
+			// Deleted while the batch ran: nothing left to report on.
+			if errors.Is(err, os.ErrNotExist) {
+				return
+			}
 			if err != nil {
 				result.Errors = append(result.Errors, FreshnessBatchError{ID: before.ID, Error: err.Error()})
 				return

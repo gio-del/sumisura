@@ -58,6 +58,9 @@ func AddNoteIfMatch(dataDir, id, body, version string) (Application, error) {
 		return Application{}, err
 	}
 
+	recordMu.Lock()
+	defer recordMu.Unlock()
+
 	application, err := getApplicationIfMatch(dataDir, id, version)
 	if err != nil {
 		return Application{}, err
@@ -91,6 +94,9 @@ func EditNoteIfMatch(dataDir, id, noteID, body, version string) (Application, er
 		return Application{}, err
 	}
 
+	recordMu.Lock()
+	defer recordMu.Unlock()
+
 	application, err := getApplicationIfMatch(dataDir, id, version)
 	if err != nil {
 		return Application{}, err
@@ -122,6 +128,9 @@ func DeleteNote(dataDir, id, noteID string) (Application, error) {
 // never deleted on the strength of a log the user is no longer seeing (issue
 // #89, extended to Notes). An empty version writes unconditionally.
 func DeleteNoteIfMatch(dataDir, id, noteID, version string) (Application, error) {
+	recordMu.Lock()
+	defer recordMu.Unlock()
+
 	application, err := getApplicationIfMatch(dataDir, id, version)
 	if err != nil {
 		return Application{}, err

@@ -43,6 +43,9 @@ type JobListingCorrection struct {
 // reads the new value the next time it runs, and nothing on the record is
 // derived from the name.
 func CorrectJobListingIfMatch(dataDir, id string, correction JobListingCorrection, version string) (JobListing, error) {
+	recordMu.Lock()
+	defer recordMu.Unlock()
+
 	listing, err := getJobListing(dataDir, id)
 	if err != nil {
 		return JobListing{}, err

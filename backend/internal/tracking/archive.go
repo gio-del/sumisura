@@ -27,6 +27,9 @@ func SetArchived(dataDir, id string, archived bool) (JobListing, error) {
 // truthful reason rather than a success for a record it is not seeing. An
 // empty version writes unconditionally.
 func SetArchivedIfMatch(dataDir, id string, archived bool, version string) (JobListing, error) {
+	recordMu.Lock()
+	defer recordMu.Unlock()
+
 	path := filepath.Join(dataDir, jobsDir, id+".md")
 	listing, err := getJobListing(dataDir, id)
 	if err != nil {

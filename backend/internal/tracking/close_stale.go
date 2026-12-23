@@ -60,6 +60,9 @@ func closeStale(dataDir string, item CloseStaleItem, now time.Time, threshold ti
 	fail := func(outcome CloseStaleOutcome, msg string) CloseStaleResult {
 		return CloseStaleResult{ID: item.ID, Outcome: outcome, Error: msg}
 	}
+	recordMu.Lock()
+	defer recordMu.Unlock()
+
 	application, err := getApplication(dataDir, item.ID)
 	if errors.Is(err, os.ErrNotExist) {
 		return fail(CloseStaleNotFound, "application not found")
@@ -80,7 +83,7 @@ func closeStale(dataDir string, item CloseStaleItem, now time.Time, threshold ti
 	if !IsStaleWithFollowUp(application.Status, application.StatusUpdatedAt, application.FollowUpAt, now, threshold) {
 		return fail(CloseStaleNotStale, "this Application is no longer stale")
 	}
-	if _, err := UpdateApplicationStatusWithReasonIfMatch(dataDir, item.ID, StatusWithdrawn, CloseReasonNoResponse, item.Version); err != nil {
+	if _, err := updateStatusLocked(dataDir, item.ID, StatusWithdrawn, CloseReasonNoResponse, item.Version); err != nil {
 		return conflictOrFailed(item.ID, err)
 	}
 	return CloseStaleResult{ID: item.ID, Outcome: CloseStaleClosed}

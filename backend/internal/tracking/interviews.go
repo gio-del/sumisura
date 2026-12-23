@@ -29,6 +29,9 @@ func UpdateApplicationInterviewsIfMatch(dataDir, id string, interviews []Intervi
 		cleaned = nil
 	}
 
+	recordMu.Lock()
+	defer recordMu.Unlock()
+
 	application, err := getApplication(dataDir, id)
 	if err != nil {
 		return Application{}, err
