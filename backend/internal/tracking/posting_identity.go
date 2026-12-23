@@ -2,6 +2,8 @@ package tracking
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 
 	"github.com/gio-del/sumisura/backend/internal/postingkey"
 )
@@ -46,13 +48,23 @@ func findByPostingKey(dataDir, rawURL string) (listing JobListing, ok bool, err 
 	if !keyed {
 		return JobListing{}, false, nil
 	}
-	listings, err := List(dataDir)
+	slugs, err := recordSlugs(filepath.Join(dataDir, jobsDir))
 	if err != nil {
 		return JobListing{}, false, err
 	}
-	for _, l := range listings {
-		if other, keyed := postingkey.Of(l.JobListing.URL); keyed && other == key {
-			return l.JobListing, true, nil
+	for _, slug := range slugs {
+		// A listing whose Application file exists but is unreadable still
+		// holds its posting. One with no Application at all is a half-done
+		// save, and must not stop the user from saving it again.
+		if _, err := os.Stat(applicationPath(dataDir, slug)); err != nil {
+			continue
+		}
+		existing, err := getJobListing(dataDir, slug)
+		if err != nil {
+			continue
+		}
+		if other, keyed := postingkey.Of(existing.URL); keyed && other == key {
+			return existing, true, nil
 		}
 	}
 	return JobListing{}, false, nil

@@ -27,3 +27,7 @@ A Job Listing gained **location**, so the version went 1 → 2. On a v2 record a
 `MigrateRecords` stamps the version and backfills nothing: the board's own wording for where a role is does not appear in the Job Description reliably enough to re-derive, and a guess written into the record would read afterwards as a fact. It names `location` in its report instead, exactly as it already does for a legacy Generation's missing ids.
 
 Applications gained no field, but they share `CurrentSchemaVersion` and are stamped forward too — a record left at v1 would go on claiming v1's guarantees about a corpus that is now at v2.
+
+## Lists skip what they cannot read (issue #358)
+
+A newer or broken record is still an error when read by id and is never rewritten. The lists no longer fail as a whole because of it: they leave it out and name it, with the reason, through `GET /api/tracking/problems`.

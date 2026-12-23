@@ -149,7 +149,9 @@ func TestListApplications_InvalidArchivedParam_Returns400(t *testing.T) {
 
 func TestListApplications_ReadFailure_Returns500(t *testing.T) {
 	dataDir := seedDataDir(t)
-	writeFile(t, filepath.Join(dataDir, "jobs", "broken.md"), "no frontmatter here")
+	// A broken record is skipped; a jobs "directory" that cannot be listed
+	// at all still fails.
+	writeFile(t, filepath.Join(dataDir, "jobs"), "not a directory")
 	server := httptest.NewServer(api.NewRouter(api.RouterConfig{DataDir: dataDir, GenerationClient: &fakeGenerationClient{}}))
 	defer server.Close()
 

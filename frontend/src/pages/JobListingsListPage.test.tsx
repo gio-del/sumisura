@@ -5,7 +5,7 @@ import JobListingsListPage from './JobListingsListPage'
 import type { JobListingSummaryWithApplication } from '@/api/types'
 import { generationRecord, listingSummaryWithApplication, listingWithApplication } from '@/test/fixtures'
 import { browserBack, currentPath, currentSearch, renderApp, renderPage } from '@/test/render'
-import { recordedRequests, requestsTo, server } from '@/test/server'
+import { requestsTo, server } from '@/test/server'
 
 function showList(listings: JobListingSummaryWithApplication[]) {
   server.use(http.get('/api/job-listings', () => HttpResponse.json(listings)))
@@ -29,7 +29,7 @@ describe('JobListingsListPage', () => {
 
     // One summary request, and no per-row fetch of a Job Description the
     // list does not display (issue #97).
-    const requests = await recordedRequests()
+    const requests = await requestsTo('/api/job-listings')
     expect(requests).toHaveLength(1)
     expect(requests[0]).toMatchObject({ method: 'GET', path: '/api/job-listings', search: '' })
   })

@@ -21,8 +21,12 @@ func TestRead_NewerSchemaVersionFailsLoudly(t *testing.T) {
 		if _, err := tracking.GetJobListing(dataDir, legacyFixtureID); !errors.Is(err, tracking.ErrUnsupportedSchemaVersion) {
 			t.Errorf("GetJobListing: expected ErrUnsupportedSchemaVersion, got %v", err)
 		}
-		if _, err := tracking.List(dataDir); !errors.Is(err, tracking.ErrUnsupportedSchemaVersion) {
-			t.Errorf("List: expected ErrUnsupportedSchemaVersion, got %v", err)
+		listings, problems, err := tracking.ListWithProblems(dataDir)
+		if err != nil || len(listings) != 0 {
+			t.Fatalf("ListWithProblems: expected the newer record skipped, got %d listings, %v", len(listings), err)
+		}
+		if len(problems) != 1 || !strings.Contains(problems[0].Reason, "unsupported schema version") {
+			t.Errorf("expected the newer record to be reported, got %+v", problems)
 		}
 	})
 

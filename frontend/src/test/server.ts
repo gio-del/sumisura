@@ -1,11 +1,13 @@
+import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 
 // The one faked boundary for the whole suite (ADR-0019): HTTP and nothing
 // below it. `@/api/client` runs for real against this, so the paths and
 // query strings it builds — and its `!res.ok` error path — stay under test.
-// No default handlers: every test declares the endpoints its page touches,
-// which is what makes `onUnhandledRequest: 'error'` meaningful.
-export const server = setupServer()
+// Every test declares the endpoints its page touches, which is what makes
+// `onUnhandledRequest: 'error'` meaningful. The one default is the skipped
+// records warning, empty, which the list pages ask for on every load.
+export const server = setupServer(http.get('/api/tracking/problems', () => HttpResponse.json([])))
 
 // RecordedRequest is what a test asserts a page actually sent: the method,
 // path and query string that left the app, plus the parsed JSON body.

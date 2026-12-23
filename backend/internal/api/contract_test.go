@@ -90,6 +90,12 @@ func contractFixtures() []contractFixture {
 			server := newSimpleServer(t, dataDir)
 			return call(t, http.MethodGet, server.URL+"/api/master-data/entries/problems", nil, http.StatusOK)
 		}},
+		{"list-record-problems.populated", "GET /api/tracking/problems", func(t *testing.T) []byte {
+			dataDir := seedDataDir(t)
+			writeFile(t, filepath.Join(dataDir, "jobs", "broken.md"), "---\ncompany: \"Broken\n---\n")
+			server := newSimpleServer(t, dataDir)
+			return call(t, http.MethodGet, server.URL+"/api/tracking/problems", nil, http.StatusOK)
+		}},
 		{"get-entry.sparse", "GET /api/master-data/entries/{id...}", func(t *testing.T) []byte {
 			dataDir := seedDataDir(t)
 			writeFile(t, filepath.Join(dataDir, "experience", "minimal.md"), "---\nemployer: Minimal Co\nrole: Engineer\nstart: \"2020-01\"\nend: null\n---\n")
