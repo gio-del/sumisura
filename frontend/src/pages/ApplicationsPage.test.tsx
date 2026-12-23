@@ -16,7 +16,7 @@ import {
   listingWithApplication,
 } from '@/test/fixtures'
 import { currentPath, renderApp, renderPage } from '@/test/render'
-import { recordedRequests, requestsTo, server, versionHeadersTo } from '@/test/server'
+import { requestsTo, server, versionHeadersTo } from '@/test/server'
 
 function showApplications(groups: ApplicationGroups) {
   server.use(http.get('/api/applications', () => HttpResponse.json(groups)))
@@ -84,7 +84,7 @@ describe('ApplicationsPage', () => {
       'Initech',
     ])
 
-    const requests = await recordedRequests()
+    const requests = await requestsTo('/api/applications')
     expect(requests).toHaveLength(1)
     expect(requests[0]).toMatchObject({ method: 'GET', path: '/api/applications', search: '' })
   })
