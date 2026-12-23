@@ -4,11 +4,11 @@ import "testing"
 
 func TestFindClientNames_FlagsAHiddenClientNamedInABullet(t *testing.T) {
 	cv := cvData{Experience: []cvExperience{{
-		Employer: "Acme", Client: "Amplifon", ClientLabel: "Global retailer",
-		Bullets: []string{"Built Amplifon's AI Platform."},
+		Employer: "Acme", Client: "Veltrano", ClientLabel: "Global retailer",
+		Bullets: []string{"Built Veltrano's AI Platform."},
 	}, {
-		Employer: "Acme", Client: "Autostrade per l'Italia", ClientLabel: "Motorway operator",
-		Bullets: []string{"Migrated autostrade tables."},
+		Employer: "Acme", Client: "Pontevia per l'Italia", ClientLabel: "Motorway operator",
+		Bullets: []string{"Migrated pontevia tables."},
 	}}}
 
 	warnings := findClientNames(cv)
@@ -19,7 +19,7 @@ func TestFindClientNames_FlagsAHiddenClientNamedInABullet(t *testing.T) {
 }
 
 func TestFindClientNames_SilentWithoutALabel(t *testing.T) {
-	cv := cvData{Experience: []cvExperience{{Employer: "Acme", Client: "Amplifon", Bullets: []string{"Built Amplifon's AI Platform."}}}}
+	cv := cvData{Experience: []cvExperience{{Employer: "Acme", Client: "Veltrano", Bullets: []string{"Built Veltrano's AI Platform."}}}}
 
 	if warnings := findClientNames(cv); len(warnings) != 0 {
 		t.Fatalf("a client shown by name is no leak, got %#v", warnings)

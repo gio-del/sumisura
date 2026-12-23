@@ -8,13 +8,13 @@
 
 A CV rendered for a consultancy career was claiming the wrong employment history, and every check passed while it did.
 
-Selecting three Quantyca Client Engagements — Arcese (Jul 2025 – Nov 2025), Autostrade (Oct 2024 – Jul 2025) and Chiesi (Jun 2026 – present) — produced this:
+Selecting three Brightloom Client Engagements — Calderwood (Jul 2025 – Nov 2025), Pontevia (Oct 2024 – Jul 2025) and Quorvex (Jun 2026 – present) — produced this:
 
 ```
-Junior Data Engineer – Quantyca S.p.A., Milan area        Jul 2025 – Nov 2025
-Arcese
+Junior Data Engineer – Brightloom S.p.A., Milan area        Jul 2025 – Nov 2025
+Calderwood
  • …
-Autostrade per l'Italia
+Pontevia per l'Italia
  • …
 ```
 
