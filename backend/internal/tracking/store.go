@@ -239,24 +239,6 @@ func ListWithProblems(dataDir string) ([]ListingWithApplication, []RecordProblem
 	return result, problems, nil
 }
 
-// recordSlugs names the .md records in dir; a missing directory has none.
-func recordSlugs(dir string) ([]string, error) {
-	files, err := os.ReadDir(dir)
-	if os.IsNotExist(err) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	var slugs []string
-	for _, f := range files {
-		if slug, ok := strings.CutSuffix(f.Name(), ".md"); ok && !f.IsDir() {
-			slugs = append(slugs, slug)
-		}
-	}
-	return slugs, nil
-}
-
 // GetJobListing reads a single Job Listing by id, so the FE can prefill a
 // Generation from an existing Job Listing's Job Description (story 11).
 func GetJobListing(dataDir, id string) (JobListing, error) {
