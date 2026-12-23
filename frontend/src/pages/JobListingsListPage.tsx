@@ -5,6 +5,7 @@ import ApplicationStatusControl from '@/components/ApplicationStatusControl'
 import ConflictAlert from '@/components/ConflictAlert'
 import FreshnessBadge from '@/components/FreshnessBadge'
 import PriorityControl, { PRIORITIES, PRIORITY_LABELS } from '@/components/PriorityControl'
+import RecordProblems from '@/components/RecordProblems'
 import RALBadge from '@/components/RALBadge'
 import {
   correctJobListing,
@@ -547,6 +548,8 @@ export default function JobListingsListPage() {
           </Button>
         </div>
       </div>
+
+      <RecordProblems />
 
       {(checkingAll || checkAllResult) && (
         <p role="status" className="mb-4 text-sm font-medium">

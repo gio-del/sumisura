@@ -67,6 +67,10 @@ func closeStale(dataDir string, item CloseStaleItem, now time.Time, threshold ti
 	if err != nil {
 		return fail(CloseStaleFailed, err.Error())
 	}
+	// A record the lists skip is never touched by a bulk operation.
+	if _, err := getJobListing(dataDir, item.ID); err != nil {
+		return fail(CloseStaleFailed, "its Job Listing cannot be read: "+err.Error())
+	}
 	if err := recordversion.Check(applicationPath(dataDir, item.ID), item.Version); err != nil {
 		return conflictOrFailed(item.ID, err)
 	}

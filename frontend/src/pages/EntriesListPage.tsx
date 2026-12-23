@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { formatRelativeTime } from '@/lib/utils'
 import { ListFilters, NoResults, useListFilters } from '@/components/ListFilters'
+import SkippedFilesAlert from '@/components/SkippedFilesAlert'
 import { allTags, hasAllTags, matchesQuery } from '@/lib/listFilter'
 
 export default function EntriesListPage() {
@@ -74,22 +75,7 @@ export default function EntriesListPage() {
         </div>
       </div>
 
-      {problems.length > 0 && (
-        <div role="alert" className="mb-4 rounded-md border border-destructive/50 p-3 text-sm">
-          <p className="mb-1 font-medium text-destructive">
-            {problems.length === 1 ? '1 file could not be read' : `${problems.length} files could not be read`} and{' '}
-            {problems.length === 1 ? 'is' : 'are'} left out of this list. Fix {problems.length === 1 ? 'it' : 'them'} by
-            hand; nothing was changed.
-          </p>
-          <ul className="mb-0 list-disc pl-5">
-            {problems.map((p) => (
-              <li key={p.file}>
-                <code>{p.file}</code>: {p.reason}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <SkippedFilesAlert problems={problems} />
 
       <ListFilters
         label="Search entries"

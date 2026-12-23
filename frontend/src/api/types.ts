@@ -12,6 +12,14 @@ export interface EntryProblem {
   reason: string
 }
 
+// A Job Listing or Application file the lists skipped (unreadable, newer
+// schemaVersion, or its other half missing); file is relative to the data
+// directory (e.g. "jobs/acme.md").
+export interface RecordProblem {
+  file: string
+  reason: string
+}
+
 export interface Entry {
   id: string
   type: EntryType

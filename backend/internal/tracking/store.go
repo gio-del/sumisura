@@ -134,7 +134,7 @@ func Save(ctx context.Context, dataDir string, client Client, doer HTTPDoer, req
 	if err := os.MkdirAll(jobsFullDir, 0o755); err != nil {
 		return JobListing{}, Application{}, err
 	}
-	slug := uniqueSlug(jobsFullDir, slugify(req.Company))
+	slug := uniqueSlug(jobsFullDir, filepath.Join(dataDir, applicationsDir), slugify(req.Company))
 	logo := downloadLogoBestEffort(ctx, doer, req.LogoURL, jobsFullDir, slug)
 
 	listing := JobListing{
@@ -177,38 +177,84 @@ func Save(ctx context.Context, dataDir string, client Client, doer HTTPDoer, req
 
 // List reads every Job Listing under dataDir/jobs, paired with its 1:1
 // Application, newest-saved first — the pipeline-at-a-glance view (story 3).
+// Records that cannot be read or are incomplete are skipped; use
+// ListWithProblems to learn which ones and why.
 func List(dataDir string) ([]ListingWithApplication, error) {
-	jobsFullDir := filepath.Join(dataDir, jobsDir)
-	files, err := os.ReadDir(jobsFullDir)
+	listings, _, err := ListWithProblems(dataDir)
+	return listings, err
+}
+
+// RecordProblem names a tracked record file that could not be read (broken
+// frontmatter, newer schemaVersion) or whose other half is missing, and why.
+// File is relative to dataDir.
+type RecordProblem struct {
+	File   string `json:"file"`
+	Reason string `json:"reason"`
+}
+
+// ListWithProblems is List plus the records it had to skip, sorted by file.
+// It never modifies or deletes anything.
+func ListWithProblems(dataDir string) ([]ListingWithApplication, []RecordProblem, error) {
+	jobSlugs, err := recordSlugs(filepath.Join(dataDir, jobsDir))
+	if err != nil {
+		return nil, nil, err
+	}
+	applicationSlugs, err := recordSlugs(filepath.Join(dataDir, applicationsDir))
+	if err != nil {
+		return nil, nil, err
+	}
+
+	var result []ListingWithApplication
+	var problems []RecordProblem
+	report := func(dir, slug, reason string) {
+		problems = append(problems, RecordProblem{File: dir + "/" + slug + ".md", Reason: reason})
+	}
+	hasListing := map[string]bool{}
+	for _, slug := range jobSlugs {
+		hasListing[slug] = true
+		listing, listingErr := getJobListing(dataDir, slug)
+		if listingErr != nil {
+			report(jobsDir, slug, listingErr.Error())
+		}
+		application, err := getApplication(dataDir, slug)
+		switch {
+		case errors.Is(err, os.ErrNotExist):
+			report(jobsDir, slug, "no Application file at "+applicationsDir+"/"+slug+".md")
+		case err != nil:
+			report(applicationsDir, slug, err.Error())
+		case listingErr == nil:
+			result = append(result, ListingWithApplication{JobListing: listing, Application: application})
+		}
+	}
+	for _, slug := range applicationSlugs {
+		if !hasListing[slug] {
+			report(applicationsDir, slug, "no Job Listing file at "+jobsDir+"/"+slug+".md")
+		}
+	}
+
+	sort.SliceStable(result, func(i, j int) bool {
+		return result[i].JobListing.SavedAt > result[j].JobListing.SavedAt
+	})
+	sort.SliceStable(problems, func(i, j int) bool { return problems[i].File < problems[j].File })
+	return result, problems, nil
+}
+
+// recordSlugs names the .md records in dir; a missing directory has none.
+func recordSlugs(dir string) ([]string, error) {
+	files, err := os.ReadDir(dir)
 	if os.IsNotExist(err) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-
-	var result []ListingWithApplication
+	var slugs []string
 	for _, f := range files {
-		if f.IsDir() || !strings.HasSuffix(f.Name(), ".md") {
-			continue
+		if slug, ok := strings.CutSuffix(f.Name(), ".md"); ok && !f.IsDir() {
+			slugs = append(slugs, slug)
 		}
-		slug := strings.TrimSuffix(f.Name(), ".md")
-
-		listing, err := getJobListing(dataDir, slug)
-		if err != nil {
-			return nil, fmt.Errorf("reading job listing %s: %w", f.Name(), err)
-		}
-		application, err := getApplication(dataDir, slug)
-		if err != nil {
-			return nil, fmt.Errorf("reading application for job listing %s: %w", slug, err)
-		}
-		result = append(result, ListingWithApplication{JobListing: listing, Application: application})
 	}
-
-	sort.SliceStable(result, func(i, j int) bool {
-		return result[i].JobListing.SavedAt > result[j].JobListing.SavedAt
-	})
-	return result, nil
+	return slugs, nil
 }
 
 // GetJobListing reads a single Job Listing by id, so the FE can prefill a
@@ -490,13 +536,19 @@ func slugify(s string) string {
 
 // uniqueSlug appends -2, -3, ... to base until it no longer collides with an
 // existing Job Listing file in fullDir.
-func uniqueSlug(fullDir, base string) string {
+func uniqueSlug(jobsFullDir, applicationsFullDir, base string) string {
 	if base == "" {
 		base = "job"
 	}
+	// An Application left without its Job Listing still holds its slug, so
+	// a save never overwrites it.
+	free := func(dir, slug string) bool {
+		_, err := os.Stat(filepath.Join(dir, slug+".md"))
+		return os.IsNotExist(err)
+	}
 	slug := base
 	for i := 2; ; i++ {
-		if _, err := os.Stat(filepath.Join(fullDir, slug+".md")); os.IsNotExist(err) {
+		if free(jobsFullDir, slug) && free(applicationsFullDir, slug) {
 			return slug
 		}
 		slug = fmt.Sprintf("%s-%d", base, i)

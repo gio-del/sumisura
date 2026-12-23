@@ -15,6 +15,7 @@ import type {
   ContactSuggestion,
   Entry,
   EntryProblem,
+  RecordProblem,
   GenerateResult,
   GenerationComparison,
   IndexedGeneration,
@@ -49,6 +50,7 @@ import type {
 
 import type listEntriesPopulated from './fixtures/list-entries.populated.json'
 import type listEntryProblemsPopulated from './fixtures/list-entry-problems.populated.json'
+import type listRecordProblemsPopulated from './fixtures/list-record-problems.populated.json'
 import type getEntrySparse from './fixtures/get-entry.sparse.json'
 import type createEntry from './fixtures/create-entry.json'
 import type updateEntry from './fixtures/update-entry.json'
@@ -159,6 +161,12 @@ export const listEntryProblems: Contract<
   typeof listEntryProblemsPopulated,
   EntryProblem[],
   'GET /api/master-data/entries/problems (populated)',
+  'populated'
+> = true
+export const listRecordProblems: Contract<
+  typeof listRecordProblemsPopulated,
+  RecordProblem[],
+  'GET /api/tracking/problems (populated)',
   'populated'
 > = true
 export const getEntry: Contract<

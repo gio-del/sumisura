@@ -25,6 +25,7 @@ import type {
   Offer,
   Entry,
   EntryProblem,
+  RecordProblem,
   EntryInput,
   GenerateRequest,
   GenerateResult,
@@ -392,6 +393,10 @@ export function exportApplicationsCsvUrl(): string {
 
 export function followUpsIcsUrl(): string {
   return '/api/applications/follow-ups.ics'
+}
+
+export function listRecordProblems(): Promise<RecordProblem[]> {
+  return request('/api/tracking/problems')
 }
 
 // listApplications reads the Applications view (issue #95): every tracked

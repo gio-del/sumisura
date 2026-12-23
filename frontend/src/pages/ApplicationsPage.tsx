@@ -6,6 +6,7 @@ import type { RALRange } from '@/api/types'
 import ApplicationStatusControl from '@/components/ApplicationStatusControl'
 import CloseStaleDialog from '@/components/CloseStaleDialog'
 import ConflictAlert from '@/components/ConflictAlert'
+import RecordProblems from '@/components/RecordProblems'
 import RALBadge from '@/components/RALBadge'
 import StaleBadge from '@/components/StaleBadge'
 import { formatFollowUp, nextInterview, formatInterview } from '@/lib/followUp'
@@ -168,6 +169,8 @@ export default function ApplicationsPage() {
           </Button>
         </div>
       </div>
+
+      <RecordProblems />
 
       {conflict && (
         <ConflictAlert
