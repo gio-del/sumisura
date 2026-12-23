@@ -104,7 +104,8 @@ type rawApplication struct {
 //
 // The Posting Key check runs before the Job Description is resolved and
 // before any Claude call, so a refused save costs neither a fetch nor a
-// token and leaves the corpus untouched.
+// token and leaves the corpus untouched. It runs again just before the
+// write, so of two concurrent saves of one posting only one succeeds.
 func Save(ctx context.Context, dataDir string, client Client, doer HTTPDoer, req SaveRequest) (JobListing, Application, error) {
 	if strings.TrimSpace(req.Company) == "" {
 		return JobListing{}, Application{}, fmt.Errorf("%w: company is required", ErrValidation)
@@ -130,12 +131,27 @@ func Save(ctx context.Context, dataDir string, client Client, doer HTTPDoer, req
 	method := resolveApplicationMethodBestEffort(ctx, jobDescription, client)
 	RecordStandaloneUsage(dataDir, client)
 
+	logo, logoExt := downloadLogoBestEffort(ctx, doer, req.LogoURL)
+
+	// The duplicate check, the choice of slug and the writes are one step:
+	// another save of this posting may have landed while this one waited.
+	recordMu.Lock()
+	defer recordMu.Unlock()
+
+	existing, duplicate, err = findByPostingKey(dataDir, req.URL)
+	if err != nil {
+		return JobListing{}, Application{}, err
+	}
+	if duplicate {
+		return JobListing{}, Application{}, &DuplicatePostingError{Existing: existing}
+	}
+
 	jobsFullDir := filepath.Join(dataDir, jobsDir)
 	if err := os.MkdirAll(jobsFullDir, 0o755); err != nil {
 		return JobListing{}, Application{}, err
 	}
 	slug := uniqueSlug(jobsFullDir, filepath.Join(dataDir, applicationsDir), slugify(req.Company))
-	logo := downloadLogoBestEffort(ctx, doer, req.LogoURL, jobsFullDir, slug)
+	logoFile := writeLogoBestEffort(jobsFullDir, slug, logo, logoExt)
 
 	listing := JobListing{
 		SchemaVersion:   CurrentSchemaVersion,
@@ -148,7 +164,7 @@ func Save(ctx context.Context, dataDir string, client Client, doer HTTPDoer, req
 		SavedAt:         time.Now().UTC().Format(time.RFC3339Nano),
 		JobDescription:  jobDescription,
 		RAL:             ral,
-		Logo:            logo,
+		Logo:            logoFile,
 		FreshnessStatus: FreshnessNotYetChecked,
 	}
 	if err := atomicfile.WriteFile(filepath.Join(jobsFullDir, slug+".md"), renderJobListing(listing), 0o644); err != nil {
@@ -282,6 +298,9 @@ func Delete(dataDir, id string) error {
 // conflict), while an Application already gone has nothing left to lose
 // and is tolerated exactly as Delete tolerates it.
 func DeleteIfMatch(dataDir, id, jobListingVersion, applicationVersion string) error {
+	recordMu.Lock()
+	defer recordMu.Unlock()
+
 	if err := recordversion.Check(filepath.Join(dataDir, jobsDir, id+".md"), jobListingVersion); err != nil {
 		return err
 	}
@@ -359,7 +378,8 @@ func applicationPath(dataDir, id string) string {
 
 // writeApplicationIfMatch writes application back to disk unless version
 // no longer matches what is there, in which case it returns
-// recordversion.ErrMismatch and writes nothing. The comparison sits
+// recordversion.ErrMismatch and writes nothing. The caller holds recordMu.
+// The comparison sits
 // immediately before the write, inside the store, so the window between
 // checking and writing is as small as a single-process app can make it.
 // An empty version writes unconditionally (issue #89).

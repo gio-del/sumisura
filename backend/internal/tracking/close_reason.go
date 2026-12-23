@@ -64,6 +64,9 @@ func validateCloseReason(reason CloseReason, status Status) error {
 // unconditionally.
 func UpdateApplicationCloseReasonIfMatch(dataDir, id string, reason CloseReason, version string) (Application, error) {
 	reason = CloseReason(strings.TrimSpace(string(reason)))
+	recordMu.Lock()
+	defer recordMu.Unlock()
+
 	application, err := getApplication(dataDir, id)
 	if err != nil {
 		return Application{}, err

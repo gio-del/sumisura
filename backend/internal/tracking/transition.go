@@ -86,6 +86,15 @@ func UpdateApplicationStatusIfMatch(dataDir, id string, to Status, version strin
 // valid only when to is Rejected or Withdrawn; moving to any other Status
 // clears a CloseReason already stored.
 func UpdateApplicationStatusWithReasonIfMatch(dataDir, id string, to Status, reason CloseReason, version string) (Application, error) {
+	recordMu.Lock()
+	defer recordMu.Unlock()
+
+	return updateStatusLocked(dataDir, id, to, reason, version)
+}
+
+// updateStatusLocked is UpdateApplicationStatusWithReasonIfMatch for a
+// caller already holding recordMu.
+func updateStatusLocked(dataDir, id string, to Status, reason CloseReason, version string) (Application, error) {
 	application, err := getApplication(dataDir, id)
 	if err != nil {
 		return Application{}, err

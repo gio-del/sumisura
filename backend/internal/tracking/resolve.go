@@ -25,20 +25,46 @@ func Resolve(ctx context.Context, dataDir string, client Client, id string) (Job
 		return JobListing{}, Application{}, err
 	}
 
+	// The calls can take minutes and run without the lock.
+	var ral *generation.RALRange
 	if listing.RAL.Source == generation.RALSourceUnresolved {
-		listing.RAL = resolveRALBestEffort(ctx, listing.JobDescription, "", client)
+		r := resolveRALBestEffort(ctx, listing.JobDescription, "", client)
+		ral = &r
+	}
+	var method *ApplicationMethod
+	if application.Method.Kind == MethodUnresolved {
+		m := resolveApplicationMethodBestEffort(ctx, listing.JobDescription, client)
+		method = &m
+	}
+	RecordStandaloneUsage(dataDir, client)
+
+	// Apply the results to the records as they are now, and only to fields
+	// still Unresolved: a value entered during the wait wins.
+	recordMu.Lock()
+	defer recordMu.Unlock()
+
+	listing, err = rereadJobListing(dataDir, listing)
+	if err != nil {
+		return JobListing{}, Application{}, err
+	}
+	application, err = getApplication(dataDir, id)
+	if err != nil {
+		return JobListing{}, Application{}, err
+	}
+
+	if ral != nil && listing.RAL.Source == generation.RALSourceUnresolved {
+		listing.RAL = *ral
 		if err := atomicfile.WriteFile(filepath.Join(dataDir, jobsDir, id+".md"), renderJobListing(listing), 0o644); err != nil {
 			return JobListing{}, Application{}, err
 		}
 	}
 
-	if application.Method.Kind == MethodUnresolved {
-		application.Method = resolveApplicationMethodBestEffort(ctx, listing.JobDescription, client)
-		if err := atomicfile.WriteFile(filepath.Join(dataDir, applicationsDir, id+".md"), renderApplication(application), 0o644); err != nil {
+	if method != nil && application.Method.Kind == MethodUnresolved {
+		application.Method = *method
+		if err := atomicfile.WriteFile(applicationPath(dataDir, id), renderApplication(application), 0o644); err != nil {
 			return JobListing{}, Application{}, err
 		}
 	}
-	RecordStandaloneUsage(dataDir, client)
 
 	return listing, application, nil
 }

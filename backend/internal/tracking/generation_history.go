@@ -13,6 +13,9 @@ import (
 // CurrentSchemaVersion, so its empty fields read as genuinely empty; the
 // Application's own version is carried through unchanged.
 func RecordGeneration(dataDir, id string, record GenerationRecord) (Application, error) {
+	recordMu.Lock()
+	defer recordMu.Unlock()
+
 	application, err := getApplication(dataDir, id)
 	if err != nil {
 		return Application{}, err

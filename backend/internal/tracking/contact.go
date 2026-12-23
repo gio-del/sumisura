@@ -39,6 +39,9 @@ func AddContactIfMatch(dataDir, id string, contact Contact, version string) (App
 	if err != nil {
 		return Application{}, err
 	}
+	recordMu.Lock()
+	defer recordMu.Unlock()
+
 	application, err := getApplicationIfMatch(dataDir, id, version)
 	if err != nil {
 		return Application{}, err
@@ -57,6 +60,9 @@ func UpdateContactIfMatch(dataDir, id, contactID string, contact Contact, versio
 	if err != nil {
 		return Application{}, err
 	}
+	recordMu.Lock()
+	defer recordMu.Unlock()
+
 	application, err := getApplicationIfMatch(dataDir, id, version)
 	if err != nil {
 		return Application{}, err
@@ -75,6 +81,9 @@ func UpdateContactIfMatch(dataDir, id, contactID string, contact Contact, versio
 // DeleteContactIfMatch removes the Contact contactID from the Application
 // id. Deleting the last one leaves no contacts key at all.
 func DeleteContactIfMatch(dataDir, id, contactID, version string) (Application, error) {
+	recordMu.Lock()
+	defer recordMu.Unlock()
+
 	application, err := getApplicationIfMatch(dataDir, id, version)
 	if err != nil {
 		return Application{}, err
@@ -155,6 +164,9 @@ func UpdateApplicationFollowUpIfMatch(dataDir, id, followUpAt, version string) (
 			return Application{}, fmt.Errorf("%w: followUpAt must be a YYYY-MM-DD date", ErrValidation)
 		}
 	}
+
+	recordMu.Lock()
+	defer recordMu.Unlock()
 
 	application, err := getApplication(dataDir, id)
 	if err != nil {

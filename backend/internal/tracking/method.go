@@ -46,6 +46,9 @@ func UpdateApplicationMethodIfMatch(dataDir, id string, method ApplicationMethod
 		return Application{}, fmt.Errorf("%w: unknown application method kind %q", ErrValidation, method.Kind)
 	}
 
+	recordMu.Lock()
+	defer recordMu.Unlock()
+
 	application, err := getApplication(dataDir, id)
 	if err != nil {
 		return Application{}, err
