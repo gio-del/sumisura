@@ -1,12 +1,15 @@
 package generation_test
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	"github.com/gio-del/sumisura/backend/internal/generation"
+	"github.com/gio-del/sumisura/backend/internal/outbound"
 )
 
 func TestResolveJobDescription_URLDecodesEntities(t *testing.T) {
@@ -32,5 +35,17 @@ func TestResolveJobDescription_PastedTextUnchanged(t *testing.T) {
 	}
 	if got != pasted {
 		t.Errorf("got %q, want %q", got, pasted)
+	}
+}
+
+func TestResolveJobDescription_URLTooLarge(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write(bytes.Repeat([]byte("a"), 10<<20+1))
+	}))
+	defer server.Close()
+
+	_, err := generation.ResolveJobDescription(context.Background(), "", server.URL)
+	if !errors.Is(err, outbound.ErrTooLarge) {
+		t.Fatalf("err = %v, want ErrTooLarge", err)
 	}
 }

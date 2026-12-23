@@ -14,6 +14,10 @@ import (
 // exists but currently has zero open roles.
 var ErrBoardNotFound = errors.New("atsboard: job board not found")
 
+// maxBoardBytes caps a board API response. Generous on purpose: a large
+// company's board with full descriptions runs to several MB.
+const maxBoardBytes = 32 << 20 // 32 MB
+
 // Listing is the common intermediate shape every provider's fetch function
 // normalizes into, before it becomes a Job Listing (CONTEXT.md's Job
 // Listing entry) via the existing Save path.
@@ -35,7 +39,7 @@ type Listing struct {
 // callers (including tests) can inject a fake returning fixture responses
 // instead of making live network calls (per the PRD's Testing Decisions).
 // *http.Client satisfies this interface, so production code just passes
-// http.DefaultClient.
+// outbound.Client.
 type HTTPDoer interface {
 	Do(req *http.Request) (*http.Response, error)
 }

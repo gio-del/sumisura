@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+
+	"github.com/gio-del/sumisura/backend/internal/outbound"
 )
 
 type ashbyJob struct {
@@ -47,7 +49,7 @@ func FetchAshbyListings(ctx context.Context, doer HTTPDoer, boardSlug string) ([
 	}
 
 	var parsed ashbyResponse
-	if err := json.NewDecoder(resp.Body).Decode(&parsed); err != nil {
+	if err := json.NewDecoder(outbound.LimitReader(resp.Body, maxBoardBytes)).Decode(&parsed); err != nil {
 		return nil, fmt.Errorf("parsing Ashby response for board %q: %w", boardSlug, err)
 	}
 

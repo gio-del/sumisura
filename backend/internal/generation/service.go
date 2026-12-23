@@ -12,6 +12,7 @@ import (
 
 	"github.com/gio-del/sumisura/backend/internal/htmltext"
 	"github.com/gio-del/sumisura/backend/internal/masterdata"
+	"github.com/gio-del/sumisura/backend/internal/outbound"
 )
 
 // ErrInvalidSelection marks a Client response that Generate rejects because
@@ -233,6 +234,9 @@ func ralFigureFrom(ral RALRange) *RALFigure {
 	return &RALFigure{Min: *ral.Min, Max: *ral.Max, Currency: ral.Currency}
 }
 
+// maxJobPageBytes caps the job page read from a Job Description URL.
+const maxJobPageBytes = 10 << 20 // 10 MB
+
 // ResolveJobDescription returns the Job Description text to use: text
 // verbatim if set, the text extracted from url if that's set instead, or ""
 // (Default Mode, for a Generation) if neither is. Exported so the tracking
@@ -250,7 +254,7 @@ func ResolveJobDescription(ctx context.Context, text, url string) (string, error
 	if err != nil {
 		return "", fmt.Errorf("building request for job description URL: %w", err)
 	}
-	resp, err := http.DefaultClient.Do(httpReq)
+	resp, err := outbound.Client.Do(httpReq)
 	if err != nil {
 		return "", fmt.Errorf("fetching job description URL: %w", err)
 	}
@@ -259,7 +263,10 @@ func ResolveJobDescription(ctx context.Context, text, url string) (string, error
 		return "", fmt.Errorf("fetching job description URL: got status %d", resp.StatusCode)
 	}
 
-	body, err := io.ReadAll(resp.Body)
+	body, err := io.ReadAll(outbound.LimitReader(resp.Body, maxJobPageBytes))
+	if errors.Is(err, outbound.ErrTooLarge) {
+		return "", fmt.Errorf("job description page: %w; paste the job description text instead", err)
+	}
 	if err != nil {
 		return "", fmt.Errorf("reading job description URL body: %w", err)
 	}

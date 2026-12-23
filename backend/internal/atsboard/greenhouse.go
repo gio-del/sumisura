@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"github.com/gio-del/sumisura/backend/internal/htmltext"
+	"github.com/gio-del/sumisura/backend/internal/outbound"
 )
 
 type greenhouseJob struct {
@@ -54,7 +55,7 @@ func FetchGreenhouseListings(ctx context.Context, doer HTTPDoer, boardSlug strin
 	}
 
 	var parsed greenhouseResponse
-	if err := json.NewDecoder(resp.Body).Decode(&parsed); err != nil {
+	if err := json.NewDecoder(outbound.LimitReader(resp.Body, maxBoardBytes)).Decode(&parsed); err != nil {
 		return nil, fmt.Errorf("parsing Greenhouse response for board %q: %w", boardSlug, err)
 	}
 

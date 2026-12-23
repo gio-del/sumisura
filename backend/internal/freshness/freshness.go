@@ -40,7 +40,7 @@ const (
 // of making live network calls — the same seam atsboard.HTTPDoer and
 // tracking.HTTPDoer already establish for their own outbound calls.
 // *http.Client satisfies this interface, so production code just passes
-// http.DefaultClient (or an *http.Client with a bounded Timeout).
+// outbound.Client, whose Timeout bounds each check.
 type HTTPDoer interface {
 	Do(req *http.Request) (*http.Response, error)
 }

@@ -7,6 +7,7 @@ import (
 
 	"github.com/gio-del/sumisura/backend/internal/atsboard"
 	"github.com/gio-del/sumisura/backend/internal/claude"
+	"github.com/gio-del/sumisura/backend/internal/outbound"
 	"github.com/gio-del/sumisura/backend/internal/setupcheck"
 	"github.com/gio-del/sumisura/backend/internal/tracking"
 )
@@ -46,7 +47,7 @@ type RouterConfig struct {
 
 	// ATSHTTPDoer performs the outbound calls to public ATS job boards
 	// (Greenhouse/Lever/Ashby) made by job-board aggregation and the
-	// freshness recheck (ADR-0007). Nil means http.DefaultClient. Tests
+	// freshness recheck (ADR-0007). Nil means outbound.Client. Tests
 	// that must not reach a live board inject a fake here.
 	ATSHTTPDoer atsboard.HTTPDoer
 
@@ -110,7 +111,7 @@ func NewRouter(cfg RouterConfig) http.Handler {
 	}
 	atsHTTPDoer := cfg.ATSHTTPDoer
 	if atsHTTPDoer == nil {
-		atsHTTPDoer = http.DefaultClient
+		atsHTTPDoer = outbound.Client
 	}
 	access := lanAuth{token: cfg.LANAuthToken, user: cfg.LANAuthUser, password: cfg.LANAuthPassword}
 	// claudeRoute marks the routes that call the Claude API, the only ones
