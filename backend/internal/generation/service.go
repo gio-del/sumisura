@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"regexp"
 	"slices"
 	"sort"
 	"strings"
 
+	"github.com/gio-del/sumisura/backend/internal/htmltext"
 	"github.com/gio-del/sumisura/backend/internal/masterdata"
 )
 
@@ -263,32 +263,7 @@ func ResolveJobDescription(ctx context.Context, text, url string) (string, error
 	if err != nil {
 		return "", fmt.Errorf("reading job description URL body: %w", err)
 	}
-	return htmlToText(string(body)), nil
-}
-
-var (
-	scriptOrStyleRe = regexp.MustCompile(`(?is)<(script|style)[^>]*>.*?</(script|style)>`)
-	tagRe           = regexp.MustCompile(`(?s)<[^>]+>`)
-	whitespaceRe    = regexp.MustCompile(`[ \t]+`)
-	blankLinesRe    = regexp.MustCompile(`\n{3,}`)
-)
-
-// htmlToText strips an HTML document down to its visible text. Good enough
-// for extracting a Job Description from a job-posting page, not a general
-// HTML renderer.
-func htmlToText(html string) string {
-	text := scriptOrStyleRe.ReplaceAllString(html, "\n")
-	text = tagRe.ReplaceAllString(text, "\n")
-	text = whitespaceRe.ReplaceAllString(text, " ")
-	text = blankLinesRe.ReplaceAllString(text, "\n\n")
-	lines := strings.Split(text, "\n")
-	var kept []string
-	for _, l := range lines {
-		if t := strings.TrimSpace(l); t != "" {
-			kept = append(kept, t)
-		}
-	}
-	return strings.Join(kept, "\n")
+	return htmltext.FromHTML(string(body)), nil
 }
 
 func toCandidates(entries []masterdata.Entry) []CandidateEntry {

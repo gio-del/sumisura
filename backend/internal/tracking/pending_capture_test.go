@@ -163,3 +163,19 @@ func TestListPendingCaptures_IgnoresLeftoverTempFiles(t *testing.T) {
 		t.Fatalf("expected one capture and no error, got %v, %v", listed, err)
 	}
 }
+
+func TestAddPendingCapture_GreenhouseLink_SavesPlainText(t *testing.T) {
+	doer := fakeDoer{do: func(*http.Request) (*http.Response, error) {
+		body := `{"jobs":[{"title":"Backend Engineer","absolute_url":"https://boards.greenhouse.io/acme/jobs/12345","content":"&lt;p&gt;R&amp;amp;D role&lt;/p&gt;"}]}`
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body))}, nil
+	}}
+
+	result, err := tracking.AddPendingCapture(context.Background(), t.TempDir(), &fakeFreshnessClient{}, doer, tracking.PendingCaptureInput{URL: "https://boards.greenhouse.io/acme/jobs/12345"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if result.JobListing == nil || result.JobListing.JobDescription != "R&D role" {
+		t.Fatalf("expected a saved Job Listing with plain text, got %+v", result)
+	}
+}
