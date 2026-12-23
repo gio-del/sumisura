@@ -36,14 +36,14 @@ const greenhouseFixture = `{
       "title": "Senior Backend Engineer",
       "location": {"name": "Milan, Italy"},
       "absolute_url": "https://boards.greenhouse.io/acme/jobs/12345",
-      "content": "<p>We are looking for a backend engineer.</p>"
+      "content": "&lt;p&gt;We are looking for a &lt;strong&gt;backend&lt;/strong&gt; engineer.&lt;/p&gt;\n&lt;h3&gt;You&amp;#39;ll need&lt;/h3&gt;\n&lt;ul&gt;\n&lt;li&gt;Go&amp;nbsp;&amp;amp; SQL&lt;/li&gt;\n&lt;li&gt;Kubernetes&lt;/li&gt;\n&lt;/ul&gt;"
     },
     {
       "id": 67890,
       "title": "Product Designer",
       "location": {"name": "Remote"},
       "absolute_url": "https://boards.greenhouse.io/acme/jobs/67890",
-      "content": "<p>Design great products.</p>"
+      "content": "&lt;p&gt;Design great products.&lt;/p&gt;"
     }
   ],
   "meta": {"total": 2}
@@ -72,7 +72,7 @@ func TestFetchGreenhouseListings_NormalizesFixtureResponse(t *testing.T) {
 		Title:       "Senior Backend Engineer",
 		Location:    "Milan, Italy",
 		URL:         "https://boards.greenhouse.io/acme/jobs/12345",
-		Description: "<p>We are looking for a backend engineer.</p>",
+		Description: "We are looking for a backend engineer.\nYou'll need\nGo & SQL\nKubernetes",
 	}
 	if listings[0] != want {
 		t.Errorf("expected first listing %+v, got %+v", want, listings[0])

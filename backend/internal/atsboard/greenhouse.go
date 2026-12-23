@@ -4,7 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"html"
 	"net/http"
+
+	"github.com/gio-del/sumisura/backend/internal/htmltext"
 )
 
 type greenhouseJob struct {
@@ -57,11 +60,13 @@ func FetchGreenhouseListings(ctx context.Context, doer HTTPDoer, boardSlug strin
 
 	listings := make([]Listing, 0, len(parsed.Jobs))
 	for _, j := range parsed.Jobs {
+		// content is HTML, usually entity-encoded ("&lt;p&gt;"): decode it
+		// into markup before turning that into text.
 		listings = append(listings, Listing{
 			Title:       j.Title,
 			Location:    j.Location.Name,
 			URL:         j.AbsoluteURL,
-			Description: j.Content,
+			Description: htmltext.FromHTML(html.UnescapeString(j.Content)),
 		})
 	}
 	return listings, nil
