@@ -36,7 +36,7 @@ const greenhouseFixture = `{
       "title": "Senior Backend Engineer",
       "location": {"name": "Milan, Italy"},
       "absolute_url": "https://boards.greenhouse.io/acme/jobs/12345",
-      "content": "&lt;p&gt;We are looking for a &lt;strong&gt;backend&lt;/strong&gt; engineer.&lt;/p&gt;\n&lt;h3&gt;You&amp;#39;ll need&lt;/h3&gt;\n&lt;ul&gt;\n&lt;li&gt;Go&amp;amp;nbsp;&amp;amp;amp; SQL&lt;/li&gt;\n&lt;li&gt;Kubernetes&lt;/li&gt;\n&lt;/ul&gt;"
+      "content": "&lt;p&gt;We are looking for a &lt;strong&gt;backend&lt;/strong&gt; engineer.&lt;/p&gt;\n&lt;h3&gt;You&amp;#39;ll need&lt;/h3&gt;\n&lt;ul&gt;\n&lt;li&gt;Go&amp;nbsp;&amp;amp; SQL&lt;/li&gt;\n&lt;li&gt;Kubernetes&lt;/li&gt;\n&lt;/ul&gt;"
     },
     {
       "id": 67890,
