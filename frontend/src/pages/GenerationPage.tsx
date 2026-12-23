@@ -486,14 +486,14 @@ export default function GenerationPage() {
         </FieldGroup>
         {approved.length > 0 && (
           <Field className="mt-4">
-            <FieldLabel htmlFor="based-on">Parti da una Generation precedente</FieldLabel>
+            <FieldLabel htmlFor="based-on">Start from a previous Generation</FieldLabel>
             <select
               id="based-on"
               className="w-full rounded-md border border-input bg-background px-2 py-1 text-sm"
               value={basedOn}
               onChange={(e) => setBasedOn(e.target.value)}
             >
-              <option value="">Nessuna (da zero)</option>
+              <option value="">None (from scratch)</option>
               {approved.map((g) => (
                 <option key={g.slug} value={g.slug}>
                   {[g.company, g.jobTitle].filter(Boolean).join(' — ') || g.slug} ({g.createdAt.slice(0, 10)})
