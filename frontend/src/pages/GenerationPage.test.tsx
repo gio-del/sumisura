@@ -546,9 +546,9 @@ describe('starting from a previous Generation', () => {
     standUp({ generations: [approved, unrecorded] })
     const { user } = renderPage(<GenerationPage />, { at: '/generate', pattern: '/generate' })
 
-    const menu = await screen.findByLabelText('Parti da una Generation precedente')
+    const menu = await screen.findByLabelText('Start from a previous Generation')
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
-      'Nessuna (da zero)',
+      'None (from scratch)',
       'Acme — Go Engineer (2026-01-01)',
     ])
     await user.selectOptions(menu, approved.slug)
@@ -564,7 +564,7 @@ describe('starting from a previous Generation', () => {
     const { user } = renderPage(<GenerationPage />, { at: '/generate', pattern: '/generate' })
     await user.click(await screen.findByRole('button', { name: 'Start Generation' }))
     await screen.findByRole('heading', { name: /Text Review/ })
-    expect(screen.queryByLabelText('Parti da una Generation precedente')).toBeNull()
+    expect(screen.queryByLabelText('Start from a previous Generation')).toBeNull()
     const posts = (await requestsTo('/api/generations')).filter((r) => r.method === 'POST')
     expect((posts[0].body as { basedOn?: string }).basedOn).toBeUndefined()
   })

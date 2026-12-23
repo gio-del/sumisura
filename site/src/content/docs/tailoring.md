@@ -121,14 +121,14 @@ Generation keeps its record.
 
 ## Starting from a previous Generation
 
-When you apply to similar roles, the **Parti da una Generation precedente** menu
+When you apply to similar roles, the **Start from a previous Generation** menu
 on the Generation page lists the Generations you approved (those recorded
 against an Application), with company, job title and date. Pick one and the
 Selection and Rewrite get its approved Entries, tags and bullets as a
 suggestion: a rewritten bullet is reused when it stays true for the new Job
 Description, and anything the new description needs is changed, dropped or
 added. Nothing is approved for you: the groundedness check runs as always and
-Text Review is still required. Leave the menu on "Nessuna" and a Generation
+Text Review is still required. Leave the menu on "None (from scratch)" and a Generation
 starts from scratch, exactly as before.
 
 The starting point is read from the chosen Generation's `selection.json`. The
