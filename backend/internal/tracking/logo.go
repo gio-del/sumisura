@@ -46,7 +46,7 @@ func downloadLogoBestEffort(ctx context.Context, doer HTTPDoer, logoURL string) 
 		return nil, ""
 	}
 
-	body, err := io.ReadAll(io.LimitReader(resp.Body, maxLogoBytes))
+	body, err = io.ReadAll(io.LimitReader(resp.Body, maxLogoBytes))
 	if err != nil || len(body) == 0 {
 		return nil, ""
 	}
