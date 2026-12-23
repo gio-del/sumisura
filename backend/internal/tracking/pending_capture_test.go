@@ -3,8 +3,11 @@ package tracking_test
 import (
 	"context"
 	"errors"
+	"io"
+	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/gio-del/sumisura/backend/internal/tracking"
@@ -165,7 +168,7 @@ func TestListPendingCaptures_IgnoresLeftoverTempFiles(t *testing.T) {
 }
 
 func TestAddPendingCapture_GreenhouseLink_SavesPlainText(t *testing.T) {
-	doer := fakeDoer{do: func(*http.Request) (*http.Response, error) {
+	doer := fakeFreshnessDoer{do: func(*http.Request) (*http.Response, error) {
 		body := `{"jobs":[{"title":"Backend Engineer","absolute_url":"https://boards.greenhouse.io/acme/jobs/12345","content":"&lt;p&gt;R&amp;amp;D role&lt;/p&gt;"}]}`
 		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body))}, nil
 	}}
