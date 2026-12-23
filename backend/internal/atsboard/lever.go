@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+
+	"github.com/gio-del/sumisura/backend/internal/outbound"
 )
 
 type leverPosting struct {
@@ -45,7 +47,7 @@ func FetchLeverListings(ctx context.Context, doer HTTPDoer, company string) ([]L
 	}
 
 	var postings []leverPosting
-	if err := json.NewDecoder(resp.Body).Decode(&postings); err != nil {
+	if err := json.NewDecoder(outbound.LimitReader(resp.Body, maxBoardBytes)).Decode(&postings); err != nil {
 		return nil, fmt.Errorf("parsing Lever response for company %q: %w", company, err)
 	}
 

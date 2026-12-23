@@ -49,6 +49,13 @@ writing. Stopping the backend mid-save aborts that, though the shutdown drains
 in-flight requests for 15 seconds first. If you stopped it during a save, paste
 it again.
 
+## A job page or board fails with a timeout or "too large"
+
+Requests to other sites (job pages, ATS boards, freshness checks, logos) give up
+after 30 seconds, and a freshness check that times out reads as unknown. A job
+page over 10 MB, or a board response over 32 MB, is refused; for a job page,
+paste the description into the app instead.
+
 ## Generation takes minutes
 
 That is normal: Selection, Rewrite, cover letter and research are several model

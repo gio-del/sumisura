@@ -4,7 +4,6 @@ import (
 	"context"
 	"log"
 	"net"
-	"net/http"
 	"os"
 	"os/signal"
 	"strings"
@@ -80,7 +79,6 @@ func main() {
 		DataDir:          dataDir,
 		ProjectRoot:      projectRoot,
 		GenerationClient: generationClient,
-		ATSHTTPDoer:      http.DefaultClient,
 		LANAuthToken:     lanAuthToken,
 		LANAuthUser:      lanAuthUser,
 		LANAuthPassword:  lanAuthPassword,
