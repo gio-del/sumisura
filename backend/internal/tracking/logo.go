@@ -72,21 +72,28 @@ func writeLogoBestEffort(jobsFullDir, slug string, body []byte, ext string) stri
 	return filename
 }
 
+// logoExtensions is the allow-list of image types a Company Logo may be.
+// Raster only: the file comes from a remote site and is served from the app's
+// own origin, so a format that can carry script (SVG) is never saved.
+var logoExtensions = map[string]string{
+	"image/png":                ".png",
+	"image/jpeg":               ".jpg",
+	"image/gif":                ".gif",
+	"image/webp":               ".webp",
+	"image/x-icon":             ".ico",
+	"image/vnd.microsoft.icon": ".ico",
+}
+
 // imageExtension picks a file extension for a downloaded logo from its
 // response Content-Type, falling back to sniffing the bytes themselves
 // (LinkedIn's CDN URLs don't reliably carry a file extension), and
-// reports ok=false when the content isn't recognizable as an image at
-// all — a Company Logo, not just any successfully-fetched URL.
+// reports ok=false when the content isn't one of logoExtensions — a
+// Company Logo, not just any successfully-fetched URL.
 func imageExtension(contentType string, body []byte) (ext string, ok bool) {
 	mediaType, _, _ := mime.ParseMediaType(contentType) //nolint:errcheck // an unparseable Content-Type is handled by the DetectContentType fallback below
 	if !strings.HasPrefix(mediaType, "image/") {
 		mediaType = http.DetectContentType(body)
 	}
-	if !strings.HasPrefix(mediaType, "image/") {
-		return "", false
-	}
-	if exts, err := mime.ExtensionsByType(mediaType); err == nil && len(exts) > 0 {
-		return exts[0], true
-	}
-	return ".png", true
+	ext, ok = logoExtensions[mediaType]
+	return ext, ok
 }
