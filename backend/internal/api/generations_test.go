@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -337,6 +338,8 @@ func TestCreateGeneration_JobDescriptionURL_FetchesAndPassesTextToClient(t *test
 
 func TestCreateGeneration_WithJobDescription_DraftsCoverLetterFromSnippets(t *testing.T) {
 	dataDir := seedSnippetsDataDir(t)
+	// A broken Snippet is skipped, not fatal to the Generation (issue #371).
+	writeFile(t, filepath.Join(dataDir, "cover-letter-snippets", "broken.md"), "---\nkind: \"Broken\n---\nHello.\n")
 	client := &fakeGenerationClient{
 		selectAndRewrite: func(ctx context.Context, req generation.SelectionRequest) (generation.SelectionResult, error) {
 			return generation.SelectionResult{}, nil

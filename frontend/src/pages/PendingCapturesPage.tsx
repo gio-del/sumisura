@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { deletePendingCapture, listPendingCaptures } from '@/api/client'
-import type { PendingCapture, PostingProvider, SaveJobListingResult } from '@/api/types'
+import { deletePendingCapture, listPendingCaptureProblems, listPendingCaptures } from '@/api/client'
+import type { PendingCapture, PostingProvider, RecordProblem, SaveJobListingResult } from '@/api/types'
 import { Badge } from '@/components/ui/badge'
 import CompleteCaptureForm from '@/components/CompleteCaptureForm'
+import SkippedFilesAlert from '@/components/SkippedFilesAlert'
 import { Button } from '@/components/ui/button'
 import { jobListingHeading } from '@/lib/utils'
 
@@ -33,6 +34,7 @@ function captureHeading(capture: PendingCapture): string {
 // Job Listing.
 export default function PendingCapturesPage() {
   const [captures, setCaptures] = useState<PendingCapture[] | null>(null)
+  const [problems, setProblems] = useState<RecordProblem[]>([])
   const [error, setError] = useState<string | null>(null)
   const [completed, setCompleted] = useState<SaveJobListingResult | null>(null)
 
@@ -40,6 +42,10 @@ export default function PendingCapturesPage() {
     listPendingCaptures()
       .then(setCaptures)
       .catch((err) => setError(err instanceof Error ? err.message : String(err)))
+    // The warning is a bonus: a failing lookup must not hide the valid links.
+    listPendingCaptureProblems()
+      .then((p) => setProblems(p ?? []))
+      .catch(() => setProblems([]))
   }, [])
 
   function remove(id: string) {
@@ -64,6 +70,8 @@ export default function PendingCapturesPage() {
         </p>
       )}
 
+      <SkippedFilesAlert problems={problems} />
+
       {completed && (
         <p role="status" className="rounded-xl border border-border bg-card p-4">
           Saved as a Job Listing:{' '}
@@ -76,7 +84,7 @@ export default function PendingCapturesPage() {
         </p>
       )}
 
-      {captures !== null && captures.length === 0 && (
+      {captures !== null && captures.length === 0 && problems.length === 0 && (
         <p>Nothing waiting. Share a job from your phone to Sumisura and it lands here.</p>
       )}
 
