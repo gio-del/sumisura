@@ -23,6 +23,14 @@ Review precisely so you see this before you send it anywhere.
 That check needs `pdftotext` (poppler-utils). Without it the check reports
 itself unavailable rather than failing — install poppler if you want it.
 
+## A render fails with "did not finish within"
+
+The backend stops `typst` after 60 seconds and `pdftotext` after 30; both
+normally finish in seconds. A stopped `typst` fails the render. A stopped
+`pdftotext` does not: the PDF is produced and the ATS-parsability check reports
+itself unavailable. Render again; if it keeps happening, run the tool by hand on
+the files in that `output/` directory to see where it hangs.
+
 ## Every Claude call fails
 
 Check `ANTHROPIC_API_KEY` in `.env`, then restart the backend — the key is read

@@ -151,7 +151,7 @@ func renderGenerationHandler(dataDir, projectRoot string) http.HandlerFunc {
 			return
 		}
 
-		result, err := generation.Render(projectRoot, dataDir, req)
+		result, err := generation.Render(r.Context(), projectRoot, dataDir, req)
 		if errors.Is(err, generation.ErrInvalidRenderRequest) {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return

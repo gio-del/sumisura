@@ -27,6 +27,7 @@
 package main
 
 import (
+	"context"
 	"bytes"
 	"encoding/json"
 	"errors"
@@ -287,7 +288,7 @@ func runPDF(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		entries = nil
 	}
-	result, err := generation.CheckRenderedCV(*pdfPath, data, terms, entries)
+	result, err := generation.CheckRenderedCV(context.Background(), *pdfPath, data, terms, entries)
 	if err != nil {
 		return unavailable(stderr, fmt.Errorf("pdf: %w", err))
 	}
@@ -297,7 +298,7 @@ func runPDF(args []string, stdout, stderr io.Writer) int {
 		if err != nil {
 			return unavailable(stderr, fmt.Errorf("reading cover letter data: %w", err))
 		}
-		check, err := generation.CheckRenderedCoverLetter(*coverLetterPath, clData)
+		check, err := generation.CheckRenderedCoverLetter(context.Background(), *coverLetterPath, clData)
 		if err != nil {
 			return unavailable(stderr, fmt.Errorf("cover letter: %w", err))
 		}

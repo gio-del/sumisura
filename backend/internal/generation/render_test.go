@@ -1,6 +1,7 @@
 package generation
 
 import (
+	"context"
 	"bytes"
 	"os"
 	"os/exec"
@@ -66,12 +67,12 @@ func TestParsabilityCheck_RealTypstAndPdftotextPipeline_ReportsOK(t *testing.T) 
 		Languages:    []masterdata.Language{},
 	}
 
-	pdfRelPath, err := renderTypst(projectRoot, "template/cv.typ", "smoke-test", "data.json", "cv.pdf", cv)
+	pdfRelPath, err := renderTypst(context.Background(), projectRoot, "template/cv.typ", "smoke-test", "data.json", "cv.pdf", cv)
 	if err != nil {
 		t.Fatalf("renderTypst: %v", err)
 	}
 
-	result := buildATSReport(filepath.Join(projectRoot, pdfRelPath), cvExpectedFields(cv), "", nil)
+	result := buildATSReport(context.Background(), filepath.Join(projectRoot, pdfRelPath), cvExpectedFields(cv), "", nil)
 	if result.Status != ParsabilityOK {
 		t.Errorf("expected ParsabilityOK, got %+v", result)
 	}
@@ -128,7 +129,7 @@ func fixClock(t *testing.T, at time.Time) {
 
 func renderLabel(t *testing.T, projectRoot, dataDir, label string) RenderResult {
 	t.Helper()
-	result, err := Render(projectRoot, dataDir, RenderRequest{Slug: label})
+	result, err := Render(context.Background(), projectRoot, dataDir, RenderRequest{Slug: label})
 	if err != nil {
 		t.Fatalf("Render(%q): %v", label, err)
 	}
@@ -269,7 +270,7 @@ func TestRender_WithCoverLetter_WritesEverythingIntoOneDirectory(t *testing.T) {
 	projectRoot, dataDir := seedRenderProject(t)
 	fixClock(t, time.Date(2026, 9, 11, 14, 30, 22, 0, time.UTC))
 
-	result, err := Render(projectRoot, dataDir, RenderRequest{
+	result, err := Render(context.Background(), projectRoot, dataDir, RenderRequest{
 		Slug:        "acme-corp",
 		CoverLetter: &CoverLetterResult{Body: "Dear Hiring Manager,\n\nI'm excited to apply."},
 	})

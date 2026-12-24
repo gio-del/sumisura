@@ -43,6 +43,10 @@ const (
 	// and should not — waiting minutes for it would make the window
 	// useless as a bound.
 	DefaultDrainTimeout = 15 * time.Second
+
+	// unwindTimeout is how long Serve waits, after an expired drain, for
+	// the handlers it has just cancelled to return.
+	unwindTimeout = 5 * time.Second
 )
 
 // Run listens on srv.Addr and serves it until ctx is cancelled, then
@@ -75,6 +79,11 @@ func Run(ctx context.Context, srv *http.Server, drainTimeout time.Duration) erro
 // multi-minute duration, the window would expire, and the process would
 // exit killing it anyway — today's behaviour with extra steps. With it,
 // the outbound call is cancelled and unwinds.
+//
+// Returning ends the process, so after cancelling Serve gives the handlers
+// up to unwindTimeout to stop what they started: a typst or pdftotext
+// process is killed through its request's context, and would outlive the
+// server if it exited first.
 //
 // A stop is a routine action, not a failure: Serve returns nil both when
 // the drain completes and when it expires, logging which of the two
@@ -111,6 +120,13 @@ func Serve(ctx context.Context, srv *http.Server, ln net.Listener, drainTimeout 
 	// Whatever the drain's outcome, cancel the contexts of anything still
 	// running so it stops instead of being severed at the socket.
 	cancelBase()
+	if err != nil {
+		unwindCtx, cancelUnwind := context.WithTimeout(context.Background(), unwindTimeout)
+		defer cancelUnwind()
+		if unwindErr := srv.Shutdown(unwindCtx); unwindErr != nil {
+			log.Printf("requests still running %s after being cancelled: %v", unwindTimeout, unwindErr)
+		}
+	}
 
 	switch {
 	case err == nil:
