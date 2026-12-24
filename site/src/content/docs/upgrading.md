@@ -136,6 +136,21 @@ contact until it is migrated.
 
 ## Version-specific notes
 
+### Next release — the published image no longer writes files as root
+
+The image now runs the app as the owner of your `data/` directory, so records
+and PDFs are yours. An install that already has root-owned files keeps running
+as root, as before, and says so in `docker compose logs`. To switch, run this
+once next to your compose file and restart:
+
+```sh
+sudo chown -R "$(id -u):$(id -g)" data output
+docker compose -f docker-compose.release.yml restart
+```
+
+A `user:` you set in your own compose file is still respected. With rootless
+Docker there is nothing to do: the container's root is already your user.
+
 ### Next release — unknown host names are refused
 
 The backend now answers only to `localhost`, IP addresses and `*.ts.net`. If you

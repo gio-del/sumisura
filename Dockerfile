@@ -34,8 +34,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
     && rm -rf /var/lib/apt/lists/*
 COPY plugins/sumisura/skills/tailor-cv/clean-skill.lock /plugin/clean-skill.lock
 COPY plugins/sumisura/skills/tailor-cv/scripts/clean-skill.sh /plugin/scripts/clean-skill.sh
+# The cache directory is private (mktemp) and the server may not be root,
+# hence the chmod.
 RUN XDG_CACHE_HOME=/cache bash /plugin/scripts/clean-skill.sh > /tmp/skill-dir \
-    && cp -r "$(cat /tmp/skill-dir)" /clean-skill
+    && cp -r "$(cat /tmp/skill-dir)" /clean-skill \
+    && chmod -R a+rX /clean-skill
 
 # Same base and the same pinned tooling as backend/Dockerfile: Render shells
 # out to typst and the ATS-parsability check to pdftotext, and render
@@ -68,6 +71,9 @@ COPY template/ /workspace/template/
 COPY --from=cleanskill /clean-skill /opt/clean-user-facing-text
 COPY --from=backend /out/server /usr/local/bin/sumisura
 COPY --from=frontend /app/dist /workspace/web
+# Readable whatever the umask of the checkout: the server may not be root.
+RUN chmod -R a+rX /workspace
+COPY --chmod=0755 docker-entrypoint.sh /usr/local/bin/sumisura-entrypoint
 
 ENV DATA_DIR=/workspace/data \
     PROJECT_ROOT=/workspace \
@@ -75,4 +81,5 @@ ENV DATA_DIR=/workspace/data \
     SUMISURA_CLEAN_SKILL_DIR=/opt/clean-user-facing-text \
     PORT=8080
 EXPOSE 8080
-ENTRYPOINT ["/usr/local/bin/sumisura"]
+# Starts the server as the owner of /workspace/data when run as root.
+ENTRYPOINT ["/usr/local/bin/sumisura-entrypoint"]

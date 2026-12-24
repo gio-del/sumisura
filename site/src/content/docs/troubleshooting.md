@@ -67,6 +67,22 @@ enough to be useful would break the pipeline. Claude-calling routes do carry a
 
 An Entry file under `data/experience/` or `data/projects/` could not be read, usually broken frontmatter (an unclosed quote, a missing `---`). The app leaves it out of the list, Generation and checks, shows the file and the reason, and never changes it. Open the named file, fix the frontmatter, and reload.
 
+## Files in `data/` or `output/` are owned by root
+
+The published image runs as the owner of `data/`, unless some files there are
+already root-owned (written by an older version, or by a `sudo` copy), `data/`
+itself is, or its owner cannot write to `data/` or `output/`. The log
+(`docker compose -f docker-compose.release.yml logs`) says which. Give the
+files to your own user and restart:
+
+```sh
+sudo chown -R "$(id -u):$(id -g)" data output
+docker compose -f docker-compose.release.yml restart
+```
+
+The development setup (`docker compose up` from a checkout) is not affected by
+this and still writes as root.
+
 ## Something else
 
 Search the [issues](https://github.com/gio-del/sumisura/issues), then open one
