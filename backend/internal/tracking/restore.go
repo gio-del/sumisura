@@ -44,7 +44,7 @@ func (r RestoreReport) Pending() bool {
 
 // RestoreData writes the records of an ExportData zip back under dataDir.
 // Every entry is validated before the first write: a path outside
-// the exported directories and profile.yaml (absolute, containing "..",
+// the exported directories and files (absolute, containing "..",
 // or a backslash), a duplicate entry or a non-regular file fails the whole
 // restore with nothing written. Files are written with atomicfile.WriteFile.
 func RestoreData(zipPath, dataDir string, opts RestoreOptions) (RestoreReport, error) {
@@ -147,7 +147,8 @@ func validateRestorePath(name string) error {
 	if path.Clean(name) != name {
 		return unsafe
 	}
-	for _, f := range masterDataFiles {
+	files := append(append([]string{}, masterDataFiles...), stateFiles...)
+	for _, f := range files {
 		if name == f {
 			return nil
 		}
@@ -161,5 +162,5 @@ func validateRestorePath(name string) error {
 		}
 	}
 	return fmt.Errorf("restore: %q is not an exported path (%s/, %s/, %s)", name,
-		strings.Join(exportDirs, "/, "), strings.Join(masterDataDirs, "/, "), strings.Join(masterDataFiles, ", "))
+		strings.Join(exportDirs, "/, "), strings.Join(masterDataDirs, "/, "), strings.Join(files, ", "))
 }

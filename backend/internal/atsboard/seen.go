@@ -10,7 +10,8 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-const seenStateFile = "tracked-boards-seen.yaml"
+// SeenStateFile is the seen-state's file name under the data directory.
+const SeenStateFile = "tracked-boards-seen.yaml"
 
 // ListingWithNew pairs a fetched Listing with whether it's new since the
 // board's last check (stories 1-3), independent of whether it's already
@@ -167,7 +168,7 @@ func RemoveSeenState(dataDir, boardID string) error {
 }
 
 func readSeenState(dataDir string) ([]seenRecord, error) {
-	content, err := os.ReadFile(filepath.Join(dataDir, seenStateFile))
+	content, err := os.ReadFile(filepath.Join(dataDir, SeenStateFile))
 	if os.IsNotExist(err) {
 		return []seenRecord{}, nil
 	}
@@ -189,7 +190,7 @@ func writeSeenState(dataDir string, records []seenRecord) error {
 	if err != nil {
 		return fmt.Errorf("marshaling tracked board seen-state: %w", err)
 	}
-	return atomicfile.WriteFile(filepath.Join(dataDir, seenStateFile), content, 0o644)
+	return atomicfile.WriteFile(filepath.Join(dataDir, SeenStateFile), content, 0o644)
 }
 
 func unionStrings(a, b []string) []string {
