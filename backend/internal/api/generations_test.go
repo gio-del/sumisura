@@ -304,6 +304,7 @@ func TestCreateGeneration_ClientAltersSourceBulletText_Returns502(t *testing.T) 
 }
 
 func TestCreateGeneration_JobDescriptionURL_FetchesAndPassesTextToClient(t *testing.T) {
+	allowLoopback(t)
 	dataDir := seedDataDir(t)
 	jdServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprint(w, "<html><body><h1>Backend Engineer</h1><p>Go experience required.</p></body></html>")
