@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/gio-del/sumisura/backend/internal/generation"
+	"github.com/gio-del/sumisura/backend/internal/outbound"
 	"github.com/gio-del/sumisura/backend/internal/tracking"
 )
 
@@ -218,6 +219,10 @@ func createGenerationHandler(dataDir, projectRoot string, client generation.Clie
 			http.Error(w, err.Error(), http.StatusBadGateway)
 			return
 		}
+		if errors.Is(err, outbound.ErrBlockedAddress) {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
@@ -248,6 +253,10 @@ func previewGenerationHandler(dataDir string, client generation.Client) http.Han
 		tracking.RecordStandaloneUsage(dataDir, client)
 		if errors.Is(err, generation.ErrInvalidSelection) {
 			http.Error(w, err.Error(), http.StatusBadGateway)
+			return
+		}
+		if errors.Is(err, outbound.ErrBlockedAddress) {
+			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
 		if err != nil {
