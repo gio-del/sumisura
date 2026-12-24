@@ -96,6 +96,18 @@ func contractFixtures() []contractFixture {
 			server := newSimpleServer(t, dataDir)
 			return call(t, http.MethodGet, server.URL+"/api/tracking/problems", nil, http.StatusOK)
 		}},
+		{"list-snippet-problems.populated", "GET /api/master-data/snippet-problems", func(t *testing.T) []byte {
+			dataDir := seedDataDir(t)
+			writeFile(t, filepath.Join(dataDir, "cover-letter-snippets", "broken.md"), "---\nkind: \"Broken\n---\nHello.\n")
+			server := newSimpleServer(t, dataDir)
+			return call(t, http.MethodGet, server.URL+"/api/master-data/snippet-problems", nil, http.StatusOK)
+		}},
+		{"list-pending-capture-problems.populated", "GET /api/pending-captures/problems", func(t *testing.T) []byte {
+			dataDir := seedDataDir(t)
+			writeFile(t, filepath.Join(dataDir, "pending-captures", "other-0123456789ab.json"), "{")
+			server := newSimpleServer(t, dataDir)
+			return call(t, http.MethodGet, server.URL+"/api/pending-captures/problems", nil, http.StatusOK)
+		}},
 		{"get-entry.sparse", "GET /api/master-data/entries/{id...}", func(t *testing.T) []byte {
 			dataDir := seedDataDir(t)
 			writeFile(t, filepath.Join(dataDir, "experience", "minimal.md"), "---\nemployer: Minimal Co\nrole: Engineer\nstart: \"2020-01\"\nend: null\n---\n")

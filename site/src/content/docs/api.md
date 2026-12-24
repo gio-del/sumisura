@@ -51,7 +51,8 @@ deadline.
 | `GET /api/master-data/entries/{id...}` | One Entry, by its path-like id (e.g. `experience/acme`). |
 | `PUT /api/master-data/entries/{id...}` | Replaces an Entry. |
 | `DELETE /api/master-data/entries/{id...}` | Deletes an Entry. |
-| `GET /api/master-data/cover-letter-snippets` | Every Cover Letter Snippet. |
+| `GET /api/master-data/cover-letter-snippets` | Every readable Cover Letter Snippet; a file that cannot be read is skipped (also by Generation) and named by `/snippet-problems`. |
+| `GET /api/master-data/snippet-problems` | The Snippet files the list skipped because they could not be read (broken frontmatter), as `[{file, reason}]` — empty when all are valid. The Cover Letter Snippets page shows them as a warning; the files are never modified. |
 | `POST /api/master-data/cover-letter-snippets` | Creates a Snippet. |
 | `GET /api/master-data/cover-letter-snippets/{id...}` | One Snippet. |
 | `PUT /api/master-data/cover-letter-snippets/{id...}` | Replaces a Snippet. |
@@ -210,7 +211,8 @@ This gate is on the extension route only. `POST /api/job-listings` and the ATS b
 
 | Route | What it does |
 |---|---|
-| `GET /api/pending-captures` | Every link shared from another device that is waiting for its Job Description. |
+| `GET /api/pending-captures` | Every link shared from another device that is waiting for its Job Description; a file that cannot be read is skipped and named by `/pending-captures/problems`. |
+| `GET /api/pending-captures/problems` | The Pending Capture files the list skipped because they could not be read, as `[{file, reason}]` — empty when all are valid. The To complete page shows them as a warning; the files are never modified. |
 | `POST /api/pending-captures` | Saves a shared link (`url`, `text`, `title`). A public Greenhouse, Lever or Ashby link is saved straight as a Job Listing. |
 | `DELETE /api/pending-captures/{id}` | Dismisses one. |
 | `POST /api/pending-captures/{id}/hints` | Suggests Company and Job Title from a pasted Job Description (`jobDescription`), to pre-fill the completion form. Writes nothing. Calls Claude. |

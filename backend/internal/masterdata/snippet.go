@@ -50,34 +50,53 @@ type rawSnippetFrontmatter struct {
 }
 
 // ListSnippets reads every Snippet under dataDir/cover-letter-snippets.
+// A Snippet file that cannot be read is skipped, not fatal: use
+// ListSnippetsWithProblems to learn which ones and why.
 func ListSnippets(dataDir string) ([]Snippet, error) {
+	snippets, _, err := ListSnippetsWithProblems(dataDir)
+	return snippets, err
+}
+
+// SnippetProblem names a Snippet file that could not be read (broken
+// frontmatter, unreadable file) and why. File is relative to dataDir.
+type SnippetProblem struct {
+	File   string `json:"file"`
+	Reason string `json:"reason"`
+}
+
+// ListSnippetsWithProblems is ListSnippets plus the files it had to skip,
+// sorted by file. It never modifies or deletes anything.
+func ListSnippetsWithProblems(dataDir string) ([]Snippet, []SnippetProblem, error) {
 	fullDir := filepath.Join(dataDir, snippetDir)
 	files, err := os.ReadDir(fullDir)
 	if os.IsNotExist(err) {
-		return nil, nil
+		return nil, nil, nil
 	}
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	var snippets []Snippet
+	var problems []SnippetProblem
 	for _, f := range files {
 		if f.IsDir() || !strings.HasSuffix(f.Name(), ".md") {
 			continue
 		}
 		slug := strings.TrimSuffix(f.Name(), ".md")
 		content, err := os.ReadFile(filepath.Join(fullDir, f.Name()))
-		if err != nil {
-			return nil, err
+		var snippet Snippet
+		if err == nil {
+			snippet, err = parseSnippet(slug, content)
 		}
-		snippet, err := parseSnippet(slug, content)
 		if err != nil {
-			return nil, fmt.Errorf("parsing %s: %w", f.Name(), err)
+			problems = append(problems, SnippetProblem{File: snippetDir + "/" + f.Name(), Reason: err.Error()})
+			continue
 		}
 		snippets = append(snippets, snippet)
 	}
 	sort.Slice(snippets, func(i, j int) bool { return snippets[i].ID < snippets[j].ID })
-	return snippets, nil
+	sort.Slice(problems, func(i, j int) bool { return problems[i].File < problems[j].File })
+	return snippets, problems, nil
 }
 
 // GetSnippet reads a single Snippet by its id (the file's slug).
