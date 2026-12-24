@@ -53,7 +53,7 @@ Back up first if you are nervous. `data/` is not in git — use **Export backup*
 
 ## Restoring an export
 
-The zip from **Export backup** holds `profile.yaml`, `experience/`, `projects/`, `cover-letter-snippets/`, `jobs/`, `applications/` and `pending-captures/` (a zip exported with `?scope=tracking` has only the last three).
+The zip from **Export backup** holds `profile.yaml`, `experience/`, `projects/`, `cover-letter-snippets/`, `jobs/`, `applications/`, `pending-captures/`, `tracked-boards.yaml`, `tracked-boards-seen.yaml`, `usage-log.json` and `usage-log.incomplete.json`, each when it exists (a zip exported with `?scope=tracking` has only the three tracking directories). Older zips without the last four files restore as before.
 To put it back on a new machine, or after losing `data/`, use the offline
 restore command. It is a dry run unless you pass `-write`:
 

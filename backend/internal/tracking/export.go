@@ -7,6 +7,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+
+	"github.com/gio-del/sumisura/backend/internal/atsboard"
 )
 
 // exportDirs lists the tracking directories: Job Listings, Applications and
@@ -21,11 +23,16 @@ var (
 	masterDataFiles = []string{"profile.yaml"}
 )
 
+// stateFiles are the files kept directly under the data directory that a
+// full export carries too: followed job boards, the postings already seen on
+// them and the Claude usage history with its incompleteness marker.
+var stateFiles = []string{atsboard.TrackedBoardsFile, atsboard.SeenStateFile, usageLogFile, usageIncompleteFile}
+
 // ExportScope selects what ExportData puts in the archive.
 type ExportScope string
 
 const (
-	// ScopeAll is the full backup: tracking records plus Master Data.
+	// ScopeAll is the full backup: tracking records, Master Data and state files.
 	ScopeAll ExportScope = ""
 	// ScopeTracking is the tracking records only.
 	ScopeTracking ExportScope = "tracking"
@@ -34,15 +41,17 @@ const (
 // ExportData writes a zip archive to w, mirroring the on-disk layout under
 // dataDir exactly. ScopeAll holds data/jobs/, data/applications/ and
 // data/pending-captures/ plus the Master Data (profile.yaml, experience/,
-// projects/, cover-letter-snippets/); ScopeTracking holds the first three
-// only. Anything absent is omitted.
+// projects/, cover-letter-snippets/) and the state files
+// (tracked-boards.yaml, tracked-boards-seen.yaml, usage-log.json,
+// usage-log.incomplete.json); ScopeTracking holds the first three
+// directories only. Anything absent is omitted.
 func ExportData(dataDir string, w io.Writer, scope ExportScope) error {
 	zw := zip.NewWriter(w)
 
 	dirs := append([]string{}, exportDirs...)
 	if scope == ScopeAll {
 		dirs = append(dirs, masterDataDirs...)
-		for _, name := range masterDataFiles {
+		for _, name := range append(append([]string{}, masterDataFiles...), stateFiles...) {
 			if err := addExportFile(zw, dataDir, name); err != nil {
 				return err
 			}
