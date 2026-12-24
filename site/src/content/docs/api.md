@@ -27,6 +27,10 @@ Without the header they write unconditionally.
 The routes that call Claude can run for minutes. They carry a 10-minute
 deadline.
 
+**Headers.** Every response carries `X-Content-Type-Options: nosniff`,
+`X-Frame-Options: SAMEORIGIN` and `Content-Security-Policy: frame-ancestors
+'self'`, so another site cannot show the app in a frame.
+
 ## Health and access
 
 | Route | What it does |
@@ -80,7 +84,7 @@ deadline.
 | `PATCH /api/job-listings/{id}` | Corrects the Job Title, Company, Location or RAL Range, or sets the priority. Honours `If-Match`. |
 | `DELETE /api/job-listings/{id}` | Deletes a Job Listing and its Application. |
 | `GET /api/job-listings/{id}/coverage` | How far your Master Data covers this Job Listing's Job Description: `covered` (each term with the `entryIds` of the Entries whose Tags or text carry it) and `uncovered` (terms no Entry carries). Same matching as the Gaps report, applied to one listing with no recurrence threshold. Read-only, no Claude call; 404 for an unknown id. |
-| `GET /api/job-listings/{id}/logo` | The Company Logo image, when one was downloaded. |
+| `GET /api/job-listings/{id}/logo` | The Company Logo image, when one was downloaded. Only PNG, JPEG, GIF, WebP and ICO are saved; it is served with a `sandbox` Content-Security-Policy. |
 | `POST /api/job-listings/{id}/resolve` | Retries whichever of RAL Range and Application Method is still Unresolved. Calls Claude. |
 | `POST /api/job-listings/{id}/suggest-contact` | Researches a Contact to suggest. Writes nothing. Calls Claude. |
 | `POST /api/job-listings/check-freshness` | Rechecks every non-archived Job Listing whose Application is still Saved, a few at a time, without calling Claude. Answers `{checked, live, unreachable, unknown, changedIds, errors}`; a failing listing is reported in `errors` and never stops the rest. Archives nothing. |

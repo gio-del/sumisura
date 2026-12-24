@@ -226,8 +226,9 @@ func NewRouter(cfg RouterConfig) http.Handler {
 	if access.token != "" {
 		handler = requireLANToken(access, newAttemptLimiter(nil), handler)
 	}
-	// Outermost, and always on: it runs before the LAN gate (ADR-0052).
-	return guardOrigin(cfg.AllowedHosts, handler)
+	// Both always on. guardOrigin runs before the LAN gate (ADR-0052);
+	// securityHeaders is outermost so refusals carry the headers too.
+	return securityHeaders(guardOrigin(cfg.AllowedHosts, handler))
 }
 
 func healthHandler(w http.ResponseWriter, r *http.Request) {

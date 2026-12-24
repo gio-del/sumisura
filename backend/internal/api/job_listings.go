@@ -431,6 +431,9 @@ func getJobListingLogoHandler(dataDir string) http.HandlerFunc {
 			http.NotFound(w, r)
 			return
 		}
+		// A logo saved before the raster-only rule may be an SVG with script
+		// in it; sandbox keeps that off the app's origin when opened directly.
+		w.Header().Set("Content-Security-Policy", "sandbox; frame-ancestors 'self'")
 		http.ServeFile(w, r, filepath.Join(dataDir, "jobs", listing.Logo))
 	}
 }

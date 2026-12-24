@@ -19,7 +19,9 @@ job you save becomes a **Job Listing** with an **Application** attached.
 On save, Sumisura does some best-effort work: it resolves a salary range where
 the posting or public sources allow, infers how one applies (ATS form, email,
 referral), and downloads the company logo. Any of these can come back
-`unresolved` without blocking the save, and you can retry later.
+`unresolved` without blocking the save, and you can retry later. Only PNG, JPEG,
+GIF, WebP and ICO logos are kept; an SVG logo is skipped, because it can carry
+script.
 
 ## To complete: links saved from another device
 
