@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gio-del/sumisura/backend/internal/outbound"
 	"github.com/gio-del/sumisura/backend/internal/generation"
+	"github.com/gio-del/sumisura/backend/internal/outbound"
 	"github.com/gio-del/sumisura/backend/internal/postingkey"
 	"github.com/gio-del/sumisura/backend/internal/recordversion"
 	"github.com/gio-del/sumisura/backend/internal/tracking"
