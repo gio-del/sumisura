@@ -16,6 +16,7 @@ import type {
   Entry,
   EntryProblem,
   RecordProblem,
+  SnippetProblem,
   GenerateResult,
   GenerationComparison,
   IndexedGeneration,
@@ -51,6 +52,8 @@ import type {
 import type listEntriesPopulated from './fixtures/list-entries.populated.json'
 import type listEntryProblemsPopulated from './fixtures/list-entry-problems.populated.json'
 import type listRecordProblemsPopulated from './fixtures/list-record-problems.populated.json'
+import type listSnippetProblemsPopulated from './fixtures/list-snippet-problems.populated.json'
+import type listPendingCaptureProblemsPopulated from './fixtures/list-pending-capture-problems.populated.json'
 import type getEntrySparse from './fixtures/get-entry.sparse.json'
 import type createEntry from './fixtures/create-entry.json'
 import type updateEntry from './fixtures/update-entry.json'
@@ -167,6 +170,18 @@ export const listRecordProblems: Contract<
   typeof listRecordProblemsPopulated,
   RecordProblem[],
   'GET /api/tracking/problems (populated)',
+  'populated'
+> = true
+export const listSnippetProblems: Contract<
+  typeof listSnippetProblemsPopulated,
+  SnippetProblem[],
+  'GET /api/master-data/snippet-problems (populated)',
+  'populated'
+> = true
+export const listPendingCaptureProblems: Contract<
+  typeof listPendingCaptureProblemsPopulated,
+  RecordProblem[],
+  'GET /api/pending-captures/problems (populated)',
   'populated'
 > = true
 export const getEntry: Contract<

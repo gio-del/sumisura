@@ -26,6 +26,7 @@ import type {
   Entry,
   EntryProblem,
   RecordProblem,
+  SnippetProblem,
   EntryInput,
   GenerateRequest,
   GenerateResult,
@@ -240,6 +241,10 @@ export function updateProfile(profile: Profile): Promise<Profile> {
     headers: jsonHeaders(version),
     body: JSON.stringify(body),
   })
+}
+
+export function listSnippetProblems(): Promise<SnippetProblem[]> {
+  return request('/api/master-data/snippet-problems')
 }
 
 export function listSnippets(): Promise<Snippet[]> {
@@ -698,6 +703,10 @@ export async function removeTrackedBoard(id: string): Promise<void> {
 
 export function getUsageSummary(): Promise<UsageSummary> {
   return request('/api/usage')
+}
+
+export function listPendingCaptureProblems(): Promise<RecordProblem[]> {
+  return request('/api/pending-captures/problems')
 }
 
 export function listPendingCaptures(): Promise<PendingCapture[]> {

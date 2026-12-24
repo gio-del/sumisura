@@ -158,16 +158,27 @@ func AddPendingCapture(ctx context.Context, dataDir string, client Client, doer 
 }
 
 // ListPendingCaptures reads every Pending Capture, newest first. A missing
-// directory is an ordinary empty inbox.
+// directory is an ordinary empty inbox. A file that cannot be read is
+// skipped, not fatal: use ListPendingCapturesWithProblems to learn which
+// ones and why.
 func ListPendingCaptures(dataDir string) ([]PendingCapture, error) {
+	captures, _, err := ListPendingCapturesWithProblems(dataDir)
+	return captures, err
+}
+
+// ListPendingCapturesWithProblems is ListPendingCaptures plus the files it
+// had to skip, sorted by file. It never modifies or deletes anything.
+func ListPendingCapturesWithProblems(dataDir string) ([]PendingCapture, []RecordProblem, error) {
 	files, err := os.ReadDir(filepath.Join(dataDir, pendingCapturesDir))
 	if os.IsNotExist(err) {
-		return nil, nil
+		return nil, nil, nil
 	}
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	var result []PendingCapture
+	var problems []RecordProblem
+	// os.ReadDir sorts by file name, so problems come out sorted too.
 	for _, f := range files {
 		id, isRecord := strings.CutSuffix(f.Name(), ".json")
 		if f.IsDir() || !isRecord || !pendingCaptureID.MatchString(id) {
@@ -175,12 +186,13 @@ func ListPendingCaptures(dataDir string) ([]PendingCapture, error) {
 		}
 		capture, err := GetPendingCapture(dataDir, id)
 		if err != nil {
-			return nil, fmt.Errorf("reading pending capture %s: %w", f.Name(), err)
+			problems = append(problems, RecordProblem{File: pendingCapturesDir + "/" + f.Name(), Reason: err.Error()})
+			continue
 		}
 		result = append(result, capture)
 	}
 	sort.SliceStable(result, func(i, j int) bool { return result[i].SavedAt > result[j].SavedAt })
-	return result, nil
+	return result, problems, nil
 }
 
 // GetPendingCapture reads one Pending Capture; os.ErrNotExist when there is
@@ -281,13 +293,18 @@ func SuggestPendingCaptureHints(ctx context.Context, dataDir string, client Clie
 // rawURL points at, if there is one, and returns its id ("" when none was
 // pending). It is how saving a Job Listing some other way — a desktop
 // extension capture, a manual paste — completes the link shared earlier
-// from a phone (issue #183).
+// from a phone (issue #183). A file that cannot be read is left alone.
 func RemovePendingCaptureFor(dataDir, rawURL string) (string, error) {
 	key, ok := postingkey.Of(rawURL)
 	if !ok {
 		return "", nil
 	}
 	id := pendingCaptureIDFor(key)
+	if _, err := GetPendingCapture(dataDir, id); err != nil {
+		// Missing, or broken: a broken file is reported by the inbox, never
+		// removed behind the user's back.
+		return "", nil
+	}
 	if err := DeletePendingCapture(dataDir, id); err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return "", nil

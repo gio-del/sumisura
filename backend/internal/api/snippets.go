@@ -49,6 +49,20 @@ func listSnippetsHandler(dataDir string) http.HandlerFunc {
 	}
 }
 
+// listSnippetProblemsHandler names the Snippet files the list skipped and
+// why. Its path is outside cover-letter-snippets/, where a Snippet of kind
+// "problems" would have the same one. Nothing is modified or deleted.
+func listSnippetProblemsHandler(dataDir string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		_, problems, err := masterdata.ListSnippetsWithProblems(dataDir)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		writeJSON(w, http.StatusOK, emptyIfNil(problems))
+	}
+}
+
 func getSnippetHandler(dataDir string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
