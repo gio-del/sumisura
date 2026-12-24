@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.7.0](https://github.com/gio-del/sumisura/compare/v0.6.0...v0.7.0) (2026-12-24)
+
+
+### Features
+
+* avviso se la lettera di presentazione supera una pagina ([#349](https://github.com/gio-del/sumisura/issues/349)) ([#351](https://github.com/gio-del/sumisura/issues/351)) ([6376c06](https://github.com/gio-del/sumisura/commit/6376c069550fdf92fad4f262b16d477062f476b7))
+* **backup:** include followed job boards and usage history in export and restore ([#369](https://github.com/gio-del/sumisura/issues/369)) ([#374](https://github.com/gio-del/sumisura/issues/374)) ([6c48e74](https://github.com/gio-del/sumisura/commit/6c48e74806ef75bd5c08abf73af2843963c7c710))
+* cerca anche nelle note e nei contatti delle candidature ([#341](https://github.com/gio-del/sumisura/issues/341)) ([#343](https://github.com/gio-del/sumisura/issues/343)) ([4ce824e](https://github.com/gio-del/sumisura/commit/4ce824ef966e09761f254a031b3f52fb6b9b980c))
+* chiudi in blocco le candidature ferme come senza risposta ([#348](https://github.com/gio-del/sumisura/issues/348)) ([#348](https://github.com/gio-del/sumisura/issues/348)) ([#350](https://github.com/gio-del/sumisura/issues/350)) ([b3ff9e3](https://github.com/gio-del/sumisura/commit/b3ff9e3084f815faa77bef45eaefa5a6cec0c94e))
+* ricontrolla la freschezza di tutti gli annunci aperti in blocco ([#342](https://github.com/gio-del/sumisura/issues/342)) ([#342](https://github.com/gio-del/sumisura/issues/342)) ([#345](https://github.com/gio-del/sumisura/issues/345)) ([cb887fd](https://github.com/gio-del/sumisura/commit/cb887fd4aded2e691f1296fbbf317271b7e1bf16))
+
+
+### Bug fixes
+
+* **api:** limit the size of request bodies ([#381](https://github.com/gio-del/sumisura/issues/381)) ([#384](https://github.com/gio-del/sumisura/issues/384)) ([02112eb](https://github.com/gio-del/sumisura/commit/02112ebc4266a22b99322c516eaa881c8495386b))
+* **api:** reject record ids that point outside their data folder ([#379](https://github.com/gio-del/sumisura/issues/379)) ([#382](https://github.com/gio-del/sumisura/issues/382)) ([bdf3e27](https://github.com/gio-del/sumisura/commit/bdf3e275e52aa7d338d24ab6c651e28e63e305ab))
+* **api:** stop remote SVG logos running scripts and add security headers ([#380](https://github.com/gio-del/sumisura/issues/380)) ([#383](https://github.com/gio-del/sumisura/issues/383)) ([18cf284](https://github.com/gio-del/sumisura/commit/18cf284204c95f31c612eb19d6c6e3eebb9eeda7))
+* compile error in logo download ([#360](https://github.com/gio-del/sumisura/issues/360)) ([#360](https://github.com/gio-del/sumisura/issues/360)) ([#364](https://github.com/gio-del/sumisura/issues/364)) ([d8e3111](https://github.com/gio-del/sumisura/commit/d8e31117d1d52474255af6b90c423d74159d6a6c))
+* **docker:** run the release container as the owner of data/ ([#368](https://github.com/gio-del/sumisura/issues/368)) ([#373](https://github.com/gio-del/sumisura/issues/373)) ([98bdbf4](https://github.com/gio-del/sumisura/commit/98bdbf446d79fde0b36732e746b4653685e00fa9))
+* fail clearly when a Claude answer is cut off or refused ([#367](https://github.com/gio-del/sumisura/issues/367)) ([#378](https://github.com/gio-del/sumisura/issues/378)) ([c053219](https://github.com/gio-del/sumisura/commit/c0532195a7662f8cd35442380db95a72f0cb63db))
+* **generation:** give typst and pdftotext a time limit so a render cannot hang ([#372](https://github.com/gio-del/sumisura/issues/372)) ([#377](https://github.com/gio-del/sumisura/issues/377)) ([a381968](https://github.com/gio-del/sumisura/commit/a3819687bac1931c525c87764273ba519c63ee2a))
+* registra gli errori di invio e pulizia dell'export ([#353](https://github.com/gio-del/sumisura/issues/353)) ([#353](https://github.com/gio-del/sumisura/issues/353)) ([#355](https://github.com/gio-del/sumisura/issues/355)) ([521205a](https://github.com/gio-del/sumisura/commit/521205a9d4089db4e81d95a1ad2fd0e9332d08f2))
+* skip and report broken snippet and pending capture files ([#371](https://github.com/gio-del/sumisura/issues/371)) ([#376](https://github.com/gio-del/sumisura/issues/376)) ([eb45e2a](https://github.com/gio-del/sumisura/commit/eb45e2a9f13302ff1ad642547bbc24cd1db73267))
+* stop job page and logo downloads from reaching private network addresses ([#370](https://github.com/gio-del/sumisura/issues/370)) ([#375](https://github.com/gio-del/sumisura/issues/375)) ([d013b29](https://github.com/gio-del/sumisura/commit/d013b2922ac7041fd37f022f33a4b55131a9aa30))
+* translate the Italian menu in the generation page ([#356](https://github.com/gio-del/sumisura/issues/356)) ([#356](https://github.com/gio-del/sumisura/issues/356)) ([#357](https://github.com/gio-del/sumisura/issues/357)) ([fa25c1d](https://github.com/gio-del/sumisura/commit/fa25c1d9f3655aaaeb1eb3bfbc2fc1a4f50cadc6))
+
 ## [0.6.0](https://github.com/gio-del/sumisura/compare/v0.5.0...v0.6.0) (2026-11-21)
 
 
