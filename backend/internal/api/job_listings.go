@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/gio-del/sumisura/backend/internal/generation"
+	"github.com/gio-del/sumisura/backend/internal/outbound"
 	"github.com/gio-del/sumisura/backend/internal/postingkey"
 	"github.com/gio-del/sumisura/backend/internal/recordversion"
 	"github.com/gio-del/sumisura/backend/internal/tracking"
@@ -898,7 +899,7 @@ func handleSaveError(w http.ResponseWriter, err error) bool {
 		return false
 	case errors.As(err, &duplicate):
 		writeDuplicatePostingConflict(w, duplicate.Existing)
-	case errors.Is(err, tracking.ErrValidation):
+	case errors.Is(err, tracking.ErrValidation), errors.Is(err, outbound.ErrBlockedAddress):
 		http.Error(w, err.Error(), http.StatusBadRequest)
 	default:
 		http.Error(w, err.Error(), http.StatusInternalServerError)
