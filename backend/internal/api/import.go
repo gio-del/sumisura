@@ -2,7 +2,6 @@ package api
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"strings"
@@ -47,8 +46,7 @@ func importPreviewHandler(dataDir string, client any) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req importPreviewRequest
 		r.Body = http.MaxBytesReader(w, r.Body, maxImportTextBytes+1024)
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, "invalid JSON body: "+err.Error(), http.StatusBadRequest)
+		if !decodeJSON(w, r, &req) {
 			return
 		}
 		if strings.TrimSpace(req.Text) == "" {
@@ -104,8 +102,7 @@ func bulletInText(text, bullet string) bool {
 func importSaveHandler(dataDir string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var entry masterdata.Entry
-		if err := json.NewDecoder(r.Body).Decode(&entry); err != nil {
-			http.Error(w, "invalid JSON body: "+err.Error(), http.StatusBadRequest)
+		if !decodeJSON(w, r, &entry) {
 			return
 		}
 		created, err := masterdata.CreateEntryWithID(dataDir, entry)

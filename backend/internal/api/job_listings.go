@@ -513,8 +513,7 @@ func resolveJobListingHandler(dataDir string, client tracking.Client) http.Handl
 func createJobListingHandler(dataDir string, client tracking.Client, doer tracking.HTTPDoer) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req saveJobListingRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, "invalid JSON body: "+err.Error(), http.StatusBadRequest)
+		if !decodeJSON(w, r, &req) {
 			return
 		}
 
@@ -654,8 +653,7 @@ func captureJobListingFromExtensionHandler(dataDir string, client tracking.Clien
 		allowExtensionCORS(w, r)
 
 		var req captureJobListingRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, "invalid JSON body: "+err.Error(), http.StatusBadRequest)
+		if !decodeJSON(w, r, &req) {
 			return
 		}
 		kind := ""
@@ -946,8 +944,7 @@ type patchRALRange struct {
 func patchJobListingHandler(dataDir, projectRoot string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req patchJobListingRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, "invalid JSON body: "+err.Error(), http.StatusBadRequest)
+		if !decodeJSON(w, r, &req) {
 			return
 		}
 		if req.URL != nil {

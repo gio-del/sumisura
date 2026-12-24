@@ -223,6 +223,7 @@ func NewRouter(cfg RouterConfig) http.Handler {
 	if cfg.StaticDir != "" {
 		mux.Handle("/", staticHandler(cfg.StaticDir))
 	}
+	handler = limitRequestBody(handler)
 	if access.token != "" {
 		handler = requireLANToken(access, newAttemptLimiter(nil), handler)
 	}

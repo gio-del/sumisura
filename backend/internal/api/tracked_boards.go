@@ -1,7 +1,6 @@
 package api
 
 import (
-	"encoding/json"
 	"net/http"
 
 	"github.com/gio-del/sumisura/backend/internal/atsboard"
@@ -67,8 +66,7 @@ func listTrackedBoardsHandler(dataDir string, atsHTTPDoer atsboard.HTTPDoer) htt
 func createTrackedBoardHandler(dataDir string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req addTrackedBoardRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, "invalid JSON body: "+err.Error(), http.StatusBadRequest)
+		if !decodeJSON(w, r, &req) {
 			return
 		}
 		if req.Slug == "" || req.Provider == "" {
