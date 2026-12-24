@@ -1,6 +1,7 @@
 package generation
 
 import (
+	"context"
 	"path/filepath"
 	"reflect"
 	"testing"
@@ -186,7 +187,7 @@ func TestBuildATSReport_ExtractionFails_ReportsUnavailable(t *testing.T) {
 	requireBinary(t, "pdftotext")
 
 	missing := filepath.Join(t.TempDir(), "does-not-exist.pdf")
-	result := buildATSReport(missing, []expectedField{{label: "Name", text: "Jane Doe"}}, "", nil)
+	result := buildATSReport(context.Background(), missing, []expectedField{{label: "Name", text: "Jane Doe"}}, "", nil)
 
 	if result.Status != ParsabilityUnavailable {
 		t.Errorf("Status = %v, want %v", result.Status, ParsabilityUnavailable)

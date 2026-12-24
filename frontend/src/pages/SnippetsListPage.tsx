@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { listSnippets } from '@/api/client'
-import type { Snippet } from '@/api/types'
+import { listSnippetProblems, listSnippets } from '@/api/client'
+import type { Snippet, SnippetProblem } from '@/api/types'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import SkippedFilesAlert from '@/components/SkippedFilesAlert'
 import { ListFilters, NoResults, useListFilters } from '@/components/ListFilters'
 import { allTags, hasAllTags, matchesQuery } from '@/lib/listFilter'
 
 export default function SnippetsListPage() {
   const [snippets, setSnippets] = useState<Snippet[] | null>(null)
+  const [problems, setProblems] = useState<SnippetProblem[]>([])
   const [error, setError] = useState<string | null>(null)
 
   const filters = useListFilters(['kind'])
@@ -17,6 +19,10 @@ export default function SnippetsListPage() {
     listSnippets()
       .then((s) => setSnippets(s ?? []))
       .catch((e) => setError(e.message))
+    // The warning is a bonus: a failing lookup must not hide the valid Snippets.
+    listSnippetProblems()
+      .then((p) => setProblems(p ?? []))
+      .catch(() => setProblems([]))
   }, [])
 
   if (error)
@@ -43,7 +49,9 @@ export default function SnippetsListPage() {
         </Button>
       </div>
 
-      {snippets.length === 0 && (
+      <SkippedFilesAlert problems={problems} />
+
+      {snippets.length === 0 && problems.length === 0 && (
         <p>No snippets yet. Without any, Cover Letter drafting falls back to fresh prose.</p>
       )}
 

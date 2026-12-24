@@ -5,9 +5,13 @@ import { setupServer } from 'msw/node'
 // below it. `@/api/client` runs for real against this, so the paths and
 // query strings it builds — and its `!res.ok` error path — stay under test.
 // Every test declares the endpoints its page touches, which is what makes
-// `onUnhandledRequest: 'error'` meaningful. The one default is the skipped
-// records warning, empty, which the list pages ask for on every load.
-export const server = setupServer(http.get('/api/tracking/problems', () => HttpResponse.json([])))
+// `onUnhandledRequest: 'error'` meaningful. The only defaults are the skipped
+// files warnings, empty, which the list pages ask for on every load.
+export const server = setupServer(
+  http.get('/api/tracking/problems', () => HttpResponse.json([])),
+  http.get('/api/master-data/snippet-problems', () => HttpResponse.json([])),
+  http.get('/api/pending-captures/problems', () => HttpResponse.json([])),
+)
 
 // RecordedRequest is what a test asserts a page actually sent: the method,
 // path and query string that left the app, plus the parsed JSON body.

@@ -348,6 +348,7 @@ func TestCreateJobListing_BothRALAndMethodFail_BothMarkedUnresolved(t *testing.T
 }
 
 func TestCreateJobListing_JobDescriptionURL_FetchesText(t *testing.T) {
+	allowLoopback(t)
 	dataDir := seedDataDir(t)
 	jdServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("<html><body><p>Go backend engineer.</p></body></html>"))

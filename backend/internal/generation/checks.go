@@ -1,6 +1,7 @@
 package generation
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -148,7 +149,7 @@ type TermSource struct {
 // entries is the Master Data the CV was assembled from, which the timeline
 // check compares its dates against; passing none skips those comparisons
 // rather than guessing.
-func CheckRenderedCV(pdfPath string, assembledData []byte, terms TermSource, entries []masterdata.Entry) (RenderedCVCheck, error) {
+func CheckRenderedCV(ctx context.Context, pdfPath string, assembledData []byte, terms TermSource, entries []masterdata.Entry) (RenderedCVCheck, error) {
 	var cv cvData
 	if err := json.Unmarshal(assembledData, &cv); err != nil {
 		return RenderedCVCheck{}, fmt.Errorf("parsing assembled data: %w", err)
@@ -161,7 +162,7 @@ func CheckRenderedCV(pdfPath string, assembledData []byte, terms TermSource, ent
 
 	result := RenderedCVCheck{
 		PageCount: pageCount,
-		ATSReport: buildATSReport(pdfPath, cvExpectedFields(cv), terms.JobDescription, terms.Tags),
+		ATSReport: buildATSReport(ctx, pdfPath, cvExpectedFields(cv), terms.JobDescription, terms.Tags),
 		Language:  NormalizeLanguage(cv.Lang),
 	}
 	result.MarkupWarnings = findMarkdownMarkup(cv)
@@ -188,7 +189,7 @@ type RenderedCoverLetterCheck struct {
 // builds its ATS Report from the cover-letter-data.json it was compiled from,
 // with the same expected fields Render uses. Malformed data or an unreadable
 // PDF is an error; a missing pdftotext degrades to ParsabilityUnavailable.
-func CheckRenderedCoverLetter(pdfPath string, assembledData []byte) (RenderedCoverLetterCheck, error) {
+func CheckRenderedCoverLetter(ctx context.Context, pdfPath string, assembledData []byte) (RenderedCoverLetterCheck, error) {
 	var cl coverLetterData
 	if err := json.Unmarshal(assembledData, &cl); err != nil {
 		return RenderedCoverLetterCheck{}, fmt.Errorf("parsing cover letter data: %w", err)
@@ -199,6 +200,6 @@ func CheckRenderedCoverLetter(pdfPath string, assembledData []byte) (RenderedCov
 	}
 	return RenderedCoverLetterCheck{
 		PageCount: pageCount,
-		ATSReport: buildATSReport(pdfPath, coverLetterExpectedFields(cl), "", nil),
+		ATSReport: buildATSReport(ctx, pdfPath, coverLetterExpectedFields(cl), "", nil),
 	}, nil
 }

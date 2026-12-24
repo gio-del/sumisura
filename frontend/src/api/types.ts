@@ -12,9 +12,17 @@ export interface EntryProblem {
   reason: string
 }
 
+// A Cover Letter Snippet file the list skipped because it could not be
+// read; file is relative to the data directory.
+export interface SnippetProblem {
+  file: string
+  reason: string
+}
+
 // A Job Listing or Application file the lists skipped (unreadable, newer
 // schemaVersion, or its other half missing); file is relative to the data
-// directory (e.g. "jobs/acme.md").
+// directory (e.g. "jobs/acme.md"). Pending Capture files are reported the
+// same way.
 export interface RecordProblem {
   file: string
   reason: string

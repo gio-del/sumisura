@@ -9,7 +9,8 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-const trackedBoardsFile = "tracked-boards.yaml"
+// TrackedBoardsFile is the tracked list's file name under the data directory.
+const TrackedBoardsFile = "tracked-boards.yaml"
 
 // TrackedBoard is one company/board the user checks regularly (story 5),
 // so they don't have to re-enter its provider and slug every time. Stored
@@ -34,7 +35,7 @@ func TrackedBoardID(provider Provider, slug string) string {
 // ListTrackedBoards reads dataDir/tracked-boards.yaml, returning an empty
 // slice (not an error) when it doesn't exist yet.
 func ListTrackedBoards(dataDir string) ([]TrackedBoard, error) {
-	content, err := os.ReadFile(filepath.Join(dataDir, trackedBoardsFile))
+	content, err := os.ReadFile(filepath.Join(dataDir, TrackedBoardsFile))
 	if os.IsNotExist(err) {
 		return []TrackedBoard{}, nil
 	}
@@ -101,5 +102,5 @@ func writeTrackedBoards(dataDir string, boards []TrackedBoard) error {
 	if err != nil {
 		return fmt.Errorf("marshaling tracked boards: %w", err)
 	}
-	return atomicfile.WriteFile(filepath.Join(dataDir, trackedBoardsFile), content, 0o644)
+	return atomicfile.WriteFile(filepath.Join(dataDir, TrackedBoardsFile), content, 0o644)
 }

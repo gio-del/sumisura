@@ -89,6 +89,19 @@ func listPendingCapturesHandler(dataDir string) http.HandlerFunc {
 	}
 }
 
+// listPendingCaptureProblemsHandler names the Pending Capture files the
+// inbox skipped and why. Nothing is modified or deleted.
+func listPendingCaptureProblemsHandler(dataDir string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		_, problems, err := tracking.ListPendingCapturesWithProblems(dataDir)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		writeJSON(w, http.StatusOK, emptyIfNil(problems))
+	}
+}
+
 // deletePendingCaptureHandler dismisses a Pending Capture. No If-Match:
 // a Pending Capture is never edited, only created and removed, so there is
 // no lost update to protect against.

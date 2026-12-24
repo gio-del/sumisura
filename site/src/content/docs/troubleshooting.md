@@ -23,6 +23,14 @@ Review precisely so you see this before you send it anywhere.
 That check needs `pdftotext` (poppler-utils). Without it the check reports
 itself unavailable rather than failing — install poppler if you want it.
 
+## A render fails with "did not finish within"
+
+The backend stops `typst` after 60 seconds and `pdftotext` after 30; both
+normally finish in seconds. A stopped `typst` fails the render. A stopped
+`pdftotext` does not: the PDF is produced and the ATS-parsability check reports
+itself unavailable. Render again; if it keeps happening, run the tool by hand on
+the files in that `output/` directory to see where it hangs.
+
 ## Every Claude call fails
 
 Check `ANTHROPIC_API_KEY` in `.env`, then restart the backend — the key is read
@@ -66,6 +74,19 @@ Requests to other sites (job pages, ATS boards, freshness checks, logos) give up
 after 30 seconds, and a freshness check that times out reads as unknown. A job
 page over 10 MB, or a board response over 32 MB, is refused; for a job page,
 paste the description into the app instead.
+
+## A job URL is refused as a "private or local network address"
+
+Sumisura only fetches job pages and logos from public addresses. A link that is,
+resolves to or redirects to this machine, your LAN or your tailnet (loopback,
+private, link-local and `100.64.0.0/10` ranges) is not requested, so that a
+hostile link can't reach your own services. Paste the job description text
+instead. A logo behind such an address is skipped and the listing is still saved.
+
+For the same reason these requests ignore `HTTP_PROXY` and `HTTPS_PROXY`: the
+server needs direct access to the internet to fetch job pages, boards and logos.
+The Claude API calls are not affected. A DNS filter or VPN that answers public
+names with private or `100.64.0.0/10` addresses triggers the same error.
 
 ## Generation takes minutes
 

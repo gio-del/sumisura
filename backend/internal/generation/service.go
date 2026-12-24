@@ -260,6 +260,9 @@ func ResolveJobDescription(ctx context.Context, text, url string) (string, error
 		return "", fmt.Errorf("building request for job description URL: %w", err)
 	}
 	resp, err := outbound.Client.Do(httpReq)
+	if errors.Is(err, outbound.ErrBlockedAddress) {
+		return "", fmt.Errorf("job description URL: %w; paste the job description text instead", outbound.ErrBlockedAddress)
+	}
 	if err != nil {
 		return "", fmt.Errorf("fetching job description URL: %w", err)
 	}

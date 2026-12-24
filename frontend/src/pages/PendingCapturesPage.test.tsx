@@ -29,6 +29,20 @@ function showInbox(captures: PendingCapture[]) {
 // The To complete inbox (issue #182): what was shared from a phone, and the
 // two ways out of it — completed into a Job Listing, or dismissed.
 describe('PendingCapturesPage', () => {
+  it('PendingCapturesPage_BrokenFile_IsNamedWithItsReasonBesideTheOthers', async () => {
+    server.use(
+      http.get('/api/pending-captures/problems', () =>
+        HttpResponse.json([{ file: 'pending-captures/other-0123456789ab.json', reason: 'unexpected end of JSON input' }]),
+      ),
+    )
+    showInbox([capture()])
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('pending-captures/other-0123456789ab.json')
+    expect(alert).toHaveTextContent('unexpected end of JSON input')
+    expect(await screen.findByRole('listitem', { name: 'Backend Engineer · Hooli' })).toBeInTheDocument()
+  })
+
   it('PendingCapturesPage_Empty_ExplainsHowLinksArrive', async () => {
     showInbox([])
 

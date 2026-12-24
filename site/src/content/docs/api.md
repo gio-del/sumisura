@@ -35,7 +35,7 @@ deadline.
 | `GET /api/auth/status` | Whether this installation needs access, whether this request has it, and whether browsers sign in with a username and password (`passwordLogin`). Ungated. |
 | `POST /api/auth/session` | Exchanges `{"token"}`, or `{"username", "password"}` where those are set, for an HttpOnly access cookie. Ungated. |
 | `DELETE /api/auth/session` | Clears the access cookie (signs this browser out). Ungated. |
-| `GET /api/export` | Downloads a full backup as a zip: `profile.yaml`, `experience/`, `projects/` and `cover-letter-snippets/` plus your Job Listings, Applications and Pending Captures (anything absent is omitted). `?scope=tracking` leaves the Master Data out and returns only `jobs/`, `applications/` and `pending-captures/`; any other `scope` is a 400. The archive is built in full before it is sent, with a `Content-Length`; if any file cannot be read the answer is a 500 and no download. |
+| `GET /api/export` | Downloads a full backup as a zip: `profile.yaml`, `experience/`, `projects/` and `cover-letter-snippets/`, your Job Listings, Applications and Pending Captures (`jobs/`, `applications/`, `pending-captures/`), the followed job boards (`tracked-boards.yaml`, `tracked-boards-seen.yaml`) and the Claude usage history (`usage-log.json`, `usage-log.incomplete.json`); anything absent is omitted. `?scope=tracking` leaves the Master Data, boards and usage history out and returns only `jobs/`, `applications/` and `pending-captures/`; any other `scope` is a 400. The archive is built in full before it is sent, with a `Content-Length`; if any file cannot be read the answer is a 500 and no download. |
 | `GET /api/setup-check` | Read-only installation check: a list of items (`id`, `status` of `ok`, `missing` or `notNeeded`, `required`, `hint`) and `ready`, false when a required item is missing. Covers typst at the pinned version, the Claude key (reported as set or not, never its value), `data/profile.yaml`, at least one Entry, `template/`, a writable `output/`, the optional Python and prose clean-up skill, and LAN mode's token. Makes no network call and no Claude call. The app shows it as the Installation page. |
 | `GET /api/usage` | Claude API usage and estimated cost, per Generation and in total. |
 
@@ -51,7 +51,8 @@ deadline.
 | `GET /api/master-data/entries/{id...}` | One Entry, by its path-like id (e.g. `experience/acme`). |
 | `PUT /api/master-data/entries/{id...}` | Replaces an Entry. |
 | `DELETE /api/master-data/entries/{id...}` | Deletes an Entry. |
-| `GET /api/master-data/cover-letter-snippets` | Every Cover Letter Snippet. |
+| `GET /api/master-data/cover-letter-snippets` | Every readable Cover Letter Snippet; a file that cannot be read is skipped (also by Generation) and named by `/snippet-problems`. |
+| `GET /api/master-data/snippet-problems` | The Snippet files the list skipped because they could not be read (broken frontmatter), as `[{file, reason}]` — empty when all are valid. The Cover Letter Snippets page shows them as a warning; the files are never modified. |
 | `POST /api/master-data/cover-letter-snippets` | Creates a Snippet. |
 | `GET /api/master-data/cover-letter-snippets/{id...}` | One Snippet. |
 | `PUT /api/master-data/cover-letter-snippets/{id...}` | Replaces a Snippet. |
@@ -210,7 +211,8 @@ This gate is on the extension route only. `POST /api/job-listings` and the ATS b
 
 | Route | What it does |
 |---|---|
-| `GET /api/pending-captures` | Every link shared from another device that is waiting for its Job Description. |
+| `GET /api/pending-captures` | Every link shared from another device that is waiting for its Job Description; a file that cannot be read is skipped and named by `/pending-captures/problems`. |
+| `GET /api/pending-captures/problems` | The Pending Capture files the list skipped because they could not be read, as `[{file, reason}]` — empty when all are valid. The To complete page shows them as a warning; the files are never modified. |
 | `POST /api/pending-captures` | Saves a shared link (`url`, `text`, `title`). A public Greenhouse, Lever or Ashby link is saved straight as a Job Listing. |
 | `DELETE /api/pending-captures/{id}` | Dismisses one. |
 | `POST /api/pending-captures/{id}/hints` | Suggests Company and Job Title from a pasted Job Description (`jobDescription`), to pre-fill the completion form. Writes nothing. Calls Claude. |

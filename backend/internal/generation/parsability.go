@@ -1,10 +1,10 @@
 package generation
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -358,9 +358,8 @@ func firstNonEmptyLine(s string) string {
 // the exact failure mode this check exists to catch — from being silently
 // re-flowed into a different reading order than what an ATS parser would
 // actually see.
-func extractPDFText(pdfPath string) (string, error) {
-	cmd := exec.Command("pdftotext", "-layout", pdfPath, "-")
-	out, err := cmd.Output()
+func extractPDFText(ctx context.Context, pdfPath string) (string, error) {
+	out, _, err := runProcess(ctx, pdftotextTimeout, "pdftotext", "-layout", pdfPath, "-")
 	if err != nil {
 		return "", fmt.Errorf("pdftotext failed: %w", err)
 	}
@@ -370,12 +369,13 @@ func extractPDFText(pdfPath string) (string, error) {
 // buildATSReport runs the full ATS-parsability check against a rendered
 // PDF: extract its text layer with pdftotext, compare it against fields
 // with checkParsability, and, when jobDescription is non-empty, add its
-// term coverage over tags. If pdftotext is missing or exits non-zero, it
+// term coverage over tags. If pdftotext is missing, exits non-zero or is
+// stopped (ctx cancelled, or pdftotextTimeout reached), it
 // degrades to ParsabilityUnavailable with Reason set (PRD story 10) rather
 // than returning an error — a tooling problem here must never fail Render,
 // which already has its PDF.
-func buildATSReport(pdfPath string, fields []expectedField, jobDescription string, tags []string) ATSReport {
-	text, err := extractPDFText(pdfPath)
+func buildATSReport(ctx context.Context, pdfPath string, fields []expectedField, jobDescription string, tags []string) ATSReport {
+	text, err := extractPDFText(ctx, pdfPath)
 	if err != nil {
 		return ATSReport{Status: ParsabilityUnavailable, Reason: err.Error()}
 	}

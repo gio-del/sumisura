@@ -14,6 +14,7 @@ import (
 // With no injected doer the router must use the bounded shared client, so a
 // site that never answers can't hang the bulk recheck.
 func TestCheckAllFreshness_HungSiteEndsAsUnknown(t *testing.T) {
+	allowLoopback(t)
 	previous := outbound.Client.Timeout
 	outbound.Client.Timeout = 200 * time.Millisecond
 	t.Cleanup(func() { outbound.Client.Timeout = previous })
