@@ -468,6 +468,9 @@ func suggestContactHandler(dataDir string, client tracking.Client) http.HandlerF
 			http.Error(w, "job listing not found", http.StatusNotFound)
 			return
 		}
+		if writeStopError(w, err) {
+			return
+		}
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
