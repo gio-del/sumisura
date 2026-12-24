@@ -2,9 +2,11 @@ package api_test
 
 import (
 	"context"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -156,5 +158,40 @@ func TestNewServer_AbandonedRequest_StopsItsClaudeCall(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("the outbound call kept running after the request was abandoned")
+	}
+}
+
+// A handler cancelled at the end of the drain still gets to finish: the
+// process exits when Serve returns, and a child process it has not yet
+// killed would outlive the server.
+func TestServe_ExpiredDrain_WaitsForCancelledHandlersToReturn(t *testing.T) {
+	started := make(chan struct{})
+	var unwound atomic.Bool
+	srv := &http.Server{Handler: http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		close(started)
+		<-r.Context().Done()
+		time.Sleep(200 * time.Millisecond)
+		unwound.Store(true)
+	})}
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, stop := context.WithCancel(context.Background())
+	served := make(chan error, 1)
+	go func() { served <- api.Serve(ctx, srv, ln, 50*time.Millisecond) }()
+	go func() {
+		if res, err := http.Get("http://" + ln.Addr().String()); err == nil {
+			_ = res.Body.Close()
+		}
+	}()
+
+	<-started
+	stop()
+	if err := <-served; err != nil {
+		t.Fatalf("Serve: %v", err)
+	}
+	if !unwound.Load() {
+		t.Error("Serve returned before the cancelled handler did")
 	}
 }
