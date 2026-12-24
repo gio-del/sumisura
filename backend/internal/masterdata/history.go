@@ -30,10 +30,10 @@ type LastModified struct {
 func EntryLastModified(projectRoot, dataDir, id string) (LastModified, error) {
 	dir, slug, ok := splitID(id)
 	if !ok {
-		return LastModified{}, fmt.Errorf("invalid entry id %q", id)
+		return LastModified{}, fmt.Errorf("invalid entry id %q: %w", id, os.ErrNotExist)
 	}
 	if _, ok := entryDirs[dir]; !ok {
-		return LastModified{}, fmt.Errorf("invalid entry id %q", id)
+		return LastModified{}, fmt.Errorf("invalid entry id %q: %w", id, os.ErrNotExist)
 	}
 
 	path := filepath.Join(dataDir, dir, slug+".md")

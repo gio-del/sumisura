@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/gio-del/sumisura/backend/internal/atomicfile"
+	"github.com/gio-del/sumisura/backend/internal/recordid"
 	"github.com/gio-del/sumisura/backend/internal/recordversion"
 	"gopkg.in/yaml.v3"
 )
@@ -101,6 +102,9 @@ func ListSnippetsWithProblems(dataDir string) ([]Snippet, []SnippetProblem, erro
 
 // GetSnippet reads a single Snippet by its id (the file's slug).
 func GetSnippet(dataDir, id string) (Snippet, error) {
+	if err := recordid.Check(id); err != nil {
+		return Snippet{}, err
+	}
 	content, err := os.ReadFile(filepath.Join(dataDir, snippetDir, id+".md"))
 	if err != nil {
 		return Snippet{}, err
@@ -161,6 +165,9 @@ func UpdateSnippet(dataDir, id string, snippet Snippet) (Snippet, error) {
 // recordversion.ErrMismatch when version no longer matches the file on
 // disk (issue #89, story 13). An empty version writes unconditionally.
 func UpdateSnippetIfMatch(dataDir, id string, snippet Snippet, version string) (Snippet, error) {
+	if err := recordid.Check(id); err != nil {
+		return Snippet{}, err
+	}
 	path := filepath.Join(dataDir, snippetDir, id+".md")
 	if _, err := os.Stat(path); err != nil {
 		return Snippet{}, err
@@ -189,6 +196,9 @@ func UpdateSnippetIfMatch(dataDir, id string, snippet Snippet, version string) (
 // SnippetVersion returns the version token of the Snippet file GetSnippet
 // would read for id.
 func SnippetVersion(dataDir, id string) (string, error) {
+	if err := recordid.Check(id); err != nil {
+		return "", err
+	}
 	return recordversion.Of(filepath.Join(dataDir, snippetDir, id+".md"))
 }
 
@@ -201,6 +211,9 @@ func DeleteSnippet(dataDir, id string) error {
 // recordversion.ErrMismatch when version no longer matches the file on
 // disk (issue #89, story 18).
 func DeleteSnippetIfMatch(dataDir, id, version string) error {
+	if err := recordid.Check(id); err != nil {
+		return err
+	}
 	path := filepath.Join(dataDir, snippetDir, id+".md")
 	if err := recordversion.Check(path, version); err != nil {
 		return err

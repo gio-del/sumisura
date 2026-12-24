@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/gio-del/sumisura/backend/internal/atomicfile"
+	"github.com/gio-del/sumisura/backend/internal/recordid"
 	"github.com/gio-del/sumisura/backend/internal/recordversion"
 	"gopkg.in/yaml.v3"
 )
@@ -88,11 +89,11 @@ func ListEntriesWithProblems(dataDir string) ([]Entry, []EntryProblem, error) {
 func GetEntry(dataDir, id string) (Entry, error) {
 	dir, slug, ok := splitID(id)
 	if !ok {
-		return Entry{}, fmt.Errorf("invalid entry id %q", id)
+		return Entry{}, fmt.Errorf("invalid entry id %q: %w", id, os.ErrNotExist)
 	}
 	entryType, ok := entryDirs[dir]
 	if !ok {
-		return Entry{}, fmt.Errorf("invalid entry id %q", id)
+		return Entry{}, fmt.Errorf("invalid entry id %q: %w", id, os.ErrNotExist)
 	}
 
 	content, err := os.ReadFile(filepath.Join(dataDir, dir, slug+".md"))
@@ -121,11 +122,11 @@ func UpdateEntry(dataDir, id string, entry Entry) (Entry, error) {
 func UpdateEntryIfMatch(dataDir, id string, entry Entry, version string) (Entry, error) {
 	dir, slug, ok := splitID(id)
 	if !ok {
-		return Entry{}, fmt.Errorf("invalid entry id %q", id)
+		return Entry{}, fmt.Errorf("invalid entry id %q: %w", id, os.ErrNotExist)
 	}
 	entryType, ok := entryDirs[dir]
 	if !ok {
-		return Entry{}, fmt.Errorf("invalid entry id %q", id)
+		return Entry{}, fmt.Errorf("invalid entry id %q: %w", id, os.ErrNotExist)
 	}
 
 	path := filepath.Join(dataDir, dir, slug+".md")
@@ -160,10 +161,10 @@ func UpdateEntryIfMatch(dataDir, id string, entry Entry, version string) (Entry,
 func EntryVersion(dataDir, id string) (string, error) {
 	dir, slug, ok := splitID(id)
 	if !ok {
-		return "", fmt.Errorf("invalid entry id %q", id)
+		return "", fmt.Errorf("invalid entry id %q: %w", id, os.ErrNotExist)
 	}
 	if _, ok := entryDirs[dir]; !ok {
-		return "", fmt.Errorf("invalid entry id %q", id)
+		return "", fmt.Errorf("invalid entry id %q: %w", id, os.ErrNotExist)
 	}
 	return recordversion.Of(filepath.Join(dataDir, dir, slug+".md"))
 }
@@ -252,10 +253,10 @@ func DeleteEntry(dataDir, id string) error {
 func DeleteEntryIfMatch(dataDir, id, version string) error {
 	dir, slug, ok := splitID(id)
 	if !ok {
-		return fmt.Errorf("invalid entry id %q", id)
+		return fmt.Errorf("invalid entry id %q: %w", id, os.ErrNotExist)
 	}
 	if _, ok := entryDirs[dir]; !ok {
-		return fmt.Errorf("invalid entry id %q", id)
+		return fmt.Errorf("invalid entry id %q: %w", id, os.ErrNotExist)
 	}
 	path := filepath.Join(dataDir, dir, slug+".md")
 	if err := recordversion.Check(path, version); err != nil {
@@ -365,7 +366,7 @@ func parseEntry(dir, entryType, slug string, content []byte) (Entry, error) {
 
 func splitID(id string) (dir, slug string, ok bool) {
 	parts := strings.SplitN(id, "/", 2)
-	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
+	if len(parts) != 2 || parts[0] == "" || recordid.Check(parts[1]) != nil {
 		return "", "", false
 	}
 	return parts[0], parts[1], true
