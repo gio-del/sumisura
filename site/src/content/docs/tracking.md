@@ -223,5 +223,7 @@ the rest. Use **Unarchive** under Show: Archived to restore.
 `data/jobs/`, `data/applications/` and `data/pending-captures/` are gitignored
 flat files: they are about your job search, not your career history. Use
 **Export backup** in the app to download a zip of all three — that is the backup path, since git is deliberately not carrying
-them. The zip also holds your Master Data (`profile.yaml`, `experience/`, `projects/`, `cover-letter-snippets/`), which is gitignored too;
+them. The zip also holds your Master Data (`profile.yaml`, `experience/`, `projects/`, `cover-letter-snippets/`), which is gitignored too,
+your followed job boards and the postings already seen on them (`tracked-boards.yaml`, `tracked-boards-seen.yaml`) and the Claude usage history
+(`usage-log.json`, `usage-log.incomplete.json`);
 `GET /api/export?scope=tracking` returns the tracking records alone. To put a zip back, see [Restoring an export](./upgrading.md#restoring-an-export).

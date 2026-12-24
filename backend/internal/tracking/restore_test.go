@@ -5,7 +5,10 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
+
+	"github.com/gio-del/sumisura/backend/internal/atsboard"
 )
 
 func writeTree(t *testing.T, root string, files map[string]string) {
@@ -99,7 +102,7 @@ func TestRestoreDataDryRunWritesNothing(t *testing.T) {
 func TestRestoreDataRejectsUnsafePaths(t *testing.T) {
 	for _, name := range []string{
 		"../evil.json", "jobs/../../evil.json", "/etc/evil.json", "jobs//a.json",
-		"other/a.json", "a.json", "profile.yaml/x", "../profile.yaml", "experience/../../x.md", "/profile.yaml", "data/experience/x.md", "jobs\\..\\a.json", "jobs/./a.json",
+		"other/a.json", "a.json", "profile.yaml/x", "usage-log.json/x", "jobs/../usage-log.json", "tracked-boards.yaml.bak", "../profile.yaml", "experience/../../x.md", "/profile.yaml", "data/experience/x.md", "jobs\\..\\a.json", "jobs/./a.json",
 	} {
 		t.Run(name, func(t *testing.T) {
 			zipPath := makeZip(t, map[string]string{"jobs/ok.json": "ok", name: "bad"})
@@ -161,5 +164,77 @@ func TestExportDataTrackingScopeOmitsMasterData(t *testing.T) {
 	}
 	if len(zr.File) != 1 || zr.File[0].Name != "jobs/a.json" {
 		t.Errorf("entries = %v, want only jobs/a.json", zr.File)
+	}
+}
+
+func TestRestoreDataKeepsBoardsSeenStateAndUsage(t *testing.T) {
+	src := t.TempDir()
+	if _, err := atsboard.AddTrackedBoard(src, atsboard.ProviderLever, "acme", "Acme"); err != nil {
+		t.Fatal(err)
+	}
+	board := atsboard.TrackedBoardID(atsboard.ProviderLever, "acme")
+	seenURLs := []string{"https://jobs.lever.co/acme/1"}
+	if err := atsboard.RecordSeen(src, board, seenURLs); err != nil {
+		t.Fatal(err)
+	}
+	writeTree(t, src, map[string]string{
+		usageLogFile:        `[{"callSite":"ral","model":"m","inputTokens":10,"outputTokens":5}]`,
+		usageIncompleteFile: `{"reason":"lost one call","recordedAt":"2026-01-02T03:04:05Z"}`,
+	})
+	wantBoards, err := atsboard.ListTrackedBoards(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantUsage, err := TotalUsage(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var buf bytes.Buffer
+	if err := ExportData(src, &buf, ScopeAll); err != nil {
+		t.Fatal(err)
+	}
+	zipPath := filepath.Join(t.TempDir(), "e.zip")
+	if err := os.WriteFile(zipPath, buf.Bytes(), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	dst := filepath.Join(t.TempDir(), "data")
+	report, err := RestoreData(zipPath, dst, RestoreOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(report.Created) != len(stateFiles) {
+		t.Errorf("created %v, want %v", report.Created, stateFiles)
+	}
+
+	gotBoards, err := atsboard.ListTrackedBoards(dst)
+	if err != nil || !reflect.DeepEqual(gotBoards, wantBoards) {
+		t.Errorf("boards = %v, %v; want %v", gotBoards, err, wantBoards)
+	}
+	gotUsage, err := TotalUsage(dst)
+	if err != nil || !reflect.DeepEqual(gotUsage, wantUsage) {
+		t.Errorf("usage = %+v, %v; want %+v", gotUsage, err, wantUsage)
+	}
+	gotSeen, existed, err := atsboard.SeenURLs(dst, board)
+	if err != nil || !existed || !reflect.DeepEqual(gotSeen, seenURLs) {
+		t.Errorf("seen = %v, %v, %v; want %v", gotSeen, existed, err, seenURLs)
+	}
+}
+
+func TestExportDataTrackingScopeOmitsStateFiles(t *testing.T) {
+	src := t.TempDir()
+	for _, name := range stateFiles {
+		writeTree(t, src, map[string]string{name: "x"})
+	}
+	var buf bytes.Buffer
+	if err := ExportData(src, &buf, ScopeTracking); err != nil {
+		t.Fatal(err)
+	}
+	zr, err := zip.NewReader(bytes.NewReader(buf.Bytes()), int64(buf.Len()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(zr.File) != 0 {
+		t.Errorf("tracking scope holds %d entries, want none", len(zr.File))
 	}
 }
