@@ -188,6 +188,48 @@ jobs:
           fi
           python3 -c "import json; d=json.load(open('render.json')); assert d['cvPageCount'] == 1, d; assert d['atsReports']['cv']['status'] == 'ok', d; print('rendered', d['cvPath'])"
 
+      # The server drops to the owner of data/, so nothing it writes on the
+      # host is root's, and the text clean-up scripts still run as that user.
+      - name: The server is not root and its files belong to the data owner
+        run: |
+          set -euo pipefail
+          test "$(docker exec sumisura-smoke stat -c %u /proc/1)" = "$(id -u)" \
+            || { echo "the server does not run as the owner of data/" >&2; exit 1; }
+          curl -fsS -X POST -H 'Content-Type: application/json' \
+            --data '{"kind":"smoke","body":"Smoke test."}' \
+            http://127.0.0.1:8080/api/master-data/cover-letter-snippets >/dev/null
+          test -f smoke/data/cover-letter-snippets/smoke.md
+          foreign=$(find smoke ! -user "$(id -u)")
+          test -z "$foreign" \
+            || { echo "not owned by the data owner: $foreign" >&2; exit 1; }
+          docker exec --user "$(id -u):$(id -g)" sumisura-smoke sh -c '
+            cd /tmp && printf "Smoke\342\200\213 test.\n" > in.txt &&
+            python3 -I /opt/clean-user-facing-text/scripts/clean_text.py --stats in.txt -o out.txt &&
+            python3 -I /opt/clean-user-facing-text/scripts/inspect_text.py --stylometry --json out.txt >/dev/null &&
+            test "$(cat out.txt)" = "Smoke test."'
+
+      # An install from before the entrypoint has root-owned files: it has to
+      # keep starting and writing, and say how to change the ownership.
+      - name: Root-owned files keep the old behaviour
+        run: |
+          set -euo pipefail
+          mkdir -p legacy/data legacy/output
+          cp -r data/examples/. legacy/data/
+          sudo chown -R root:root legacy/data/cover-letter-snippets
+          docker run -d --name sumisura-legacy -p 8081:8080 \
+            -v "$PWD/legacy/data:/workspace/data" \
+            -v "$PWD/legacy/output:/workspace/output" \
+            sumisura:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8081/api/healthz >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          curl -fsS -X POST -H 'Content-Type: application/json' \
+            --data '{"kind":"smoke","body":"Smoke test."}' \
+            http://127.0.0.1:8081/api/master-data/cover-letter-snippets >/dev/null
+          docker logs sumisura-legacy 2>&1 | grep 'sudo chown -R' \
+            || { docker logs sumisura-legacy >&2; echo "no ownership hint in the log" >&2; exit 1; }
+
       - name: Container logs on failure
         if: failure()
         run: docker logs sumisura-smoke
