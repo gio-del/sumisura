@@ -1,6 +1,7 @@
 package generation
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -138,7 +139,7 @@ func renderChecksFixtureCV(t *testing.T, cv cvData) (string, []byte) {
 	if err := os.MkdirAll(filepath.Join(projectRoot, "output", "checks"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	pdfRelPath, err := renderTypst(projectRoot, "template/cv.typ", "checks", "data.json", "cv.pdf", cv)
+	pdfRelPath, err := renderTypst(context.Background(), projectRoot, "template/cv.typ", "checks", "data.json", "cv.pdf", cv)
 	if err != nil {
 		t.Fatalf("renderTypst: %v", err)
 	}
@@ -176,7 +177,7 @@ func checksFixtureCVData(lang string) cvData {
 func TestCheckRenderedCV_RealRender_OnePageParsableInSupportedLanguage(t *testing.T) {
 	pdfPath, data := renderChecksFixtureCV(t, checksFixtureCVData("it"))
 
-	result, err := CheckRenderedCV(pdfPath, data, TermSource{}, nil)
+	result, err := CheckRenderedCV(context.Background(), pdfPath, data, TermSource{}, nil)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -196,7 +197,7 @@ func TestCheckRenderedCV_MissingOrUnsupportedLang_WarnsAndReportsDefault(t *test
 		t.Run("lang="+lang, func(t *testing.T) {
 			pdfPath, data := renderChecksFixtureCV(t, checksFixtureCVData(lang))
 
-			result, err := CheckRenderedCV(pdfPath, data, TermSource{}, nil)
+			result, err := CheckRenderedCV(context.Background(), pdfPath, data, TermSource{}, nil)
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}
@@ -214,7 +215,7 @@ func TestCheckRenderedCV_PdftotextMissing_ReportsUnavailableNotWarning(t *testin
 	pdfPath, data := renderChecksFixtureCV(t, checksFixtureCVData("en"))
 	t.Setenv("PATH", t.TempDir())
 
-	result, err := CheckRenderedCV(pdfPath, data, TermSource{}, nil)
+	result, err := CheckRenderedCV(context.Background(), pdfPath, data, TermSource{}, nil)
 	if err != nil {
 		t.Fatalf("a missing pdftotext must degrade, not error: %v", err)
 	}
@@ -229,7 +230,7 @@ func TestCheckRenderedCV_PdftotextMissing_ReportsUnavailableNotWarning(t *testin
 func TestCheckRenderedCV_MalformedData_ReturnsError(t *testing.T) {
 	pdfPath, _ := renderChecksFixtureCV(t, checksFixtureCVData("en"))
 
-	if _, err := CheckRenderedCV(pdfPath, []byte(`{"name": `), TermSource{}, nil); err == nil {
+	if _, err := CheckRenderedCV(context.Background(), pdfPath, []byte(`{"name": `), TermSource{}, nil); err == nil {
 		t.Fatal("expected an error for malformed assembled data")
 	}
 }
@@ -237,7 +238,7 @@ func TestCheckRenderedCV_MalformedData_ReturnsError(t *testing.T) {
 func TestCheckRenderedCV_MissingPDF_ReturnsError(t *testing.T) {
 	data := []byte(`{"name": "Jane Doe", "lang": "en"}`)
 
-	if _, err := CheckRenderedCV(filepath.Join(t.TempDir(), "missing.pdf"), data, TermSource{}, nil); err == nil {
+	if _, err := CheckRenderedCV(context.Background(), filepath.Join(t.TempDir(), "missing.pdf"), data, TermSource{}, nil); err == nil {
 		t.Fatal("expected an error for a missing PDF")
 	}
 }

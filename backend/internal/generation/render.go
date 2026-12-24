@@ -1,12 +1,12 @@
 package generation
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -182,7 +182,7 @@ type coverLetterData struct {
 // typst CLI exactly as the tailor-cv skill does (see CLAUDE.md), so it
 // needs projectRoot to contain both template/ and output/ — the same
 // "project root" the skill's own `--root .` invocation assumes.
-func Render(projectRoot, dataDir string, req RenderRequest) (RenderResult, error) {
+func Render(ctx context.Context, projectRoot, dataDir string, req RenderRequest) (RenderResult, error) {
 	if !slugRe.MatchString(req.Slug) {
 		return RenderResult{}, fmt.Errorf("%w: slug must be kebab-case (e.g. \"acme-corp\"), got %q", ErrInvalidRenderRequest, req.Slug)
 	}
@@ -212,7 +212,7 @@ func Render(projectRoot, dataDir string, req RenderRequest) (RenderResult, error
 	}
 	outputDir := filepath.Join(projectRoot, "output", slug)
 
-	cvRelPath, err := renderTypst(projectRoot, "template/cv.typ", slug, "data.json", "cv.pdf", cv)
+	cvRelPath, err := renderTypst(ctx, projectRoot, "template/cv.typ", slug, "data.json", "cv.pdf", cv)
 	if err != nil {
 		return RenderResult{}, err
 	}
@@ -224,7 +224,7 @@ func Render(projectRoot, dataDir string, req RenderRequest) (RenderResult, error
 	for _, e := range entries {
 		tags = append(tags, e.Tags...)
 	}
-	cvReport := buildATSReport(filepath.Join(projectRoot, cvRelPath), cvExpectedFields(cv), req.JobDescription, tags)
+	cvReport := buildATSReport(ctx, filepath.Join(projectRoot, cvRelPath), cvExpectedFields(cv), req.JobDescription, tags)
 
 	result := RenderResult{Slug: slug, CVPath: cvRelPath, CVPageCount: pageCount, ATSReports: ATSReports{CV: cvReport}}
 
@@ -238,7 +238,7 @@ func Render(projectRoot, dataDir string, req RenderRequest) (RenderResult, error
 			GitHub:   profile.GitHub,
 			Body:     req.CoverLetter.Body,
 		}
-		clRelPath, err := renderTypst(projectRoot, "template/cover-letter.typ", slug, "cover-letter-data.json", "cover-letter.pdf", cl)
+		clRelPath, err := renderTypst(ctx, projectRoot, "template/cover-letter.typ", slug, "cover-letter-data.json", "cover-letter.pdf", cl)
 		if err != nil {
 			return RenderResult{}, err
 		}
@@ -248,7 +248,7 @@ func Render(projectRoot, dataDir string, req RenderRequest) (RenderResult, error
 			return RenderResult{}, fmt.Errorf("counting rendered cover letter pages: %w", err)
 		}
 		result.CoverLetterPageCount = clPages
-		clReport := buildATSReport(filepath.Join(projectRoot, clRelPath), coverLetterExpectedFields(cl), "", nil)
+		clReport := buildATSReport(ctx, filepath.Join(projectRoot, clRelPath), coverLetterExpectedFields(cl), "", nil)
 		result.ATSReports.CoverLetter = &clReport
 
 		// A plain-text copy alongside the PDF, so it can be downloaded as
@@ -314,8 +314,8 @@ func claimOutputDir(projectRoot, label string, at time.Time) (string, error) {
 // `typst compile --root projectRoot template/<template> output/<slug>/<pdfFile>
 // --input data=output/<slug>/<dataFile>`, exactly the tailor-cv skill's
 // invocation (see CLAUDE.md), and returns the PDF's path relative to
-// projectRoot.
-func renderTypst(projectRoot, templateRelPath, slug, dataFile, pdfFile string, data any) (string, error) {
+// projectRoot. typst is stopped when ctx is cancelled or after typstTimeout.
+func renderTypst(ctx context.Context, projectRoot, templateRelPath, slug, dataFile, pdfFile string, data any) (string, error) {
 	encoded, err := json.Marshal(data)
 	if err != nil {
 		return "", fmt.Errorf("marshaling render data: %w", err)
@@ -327,14 +327,14 @@ func renderTypst(projectRoot, templateRelPath, slug, dataFile, pdfFile string, d
 	}
 
 	pdfRelPath := filepath.Join("output", slug, pdfFile)
-	cmd := exec.Command("typst", "compile",
+	stdout, stderr, err := runProcess(ctx, typstTimeout, "typst", "compile",
 		"--root", projectRoot,
 		filepath.Join(projectRoot, templateRelPath),
 		filepath.Join(projectRoot, pdfRelPath),
 		"--input", "data="+dataRelPath,
 	)
-	if out, err := cmd.CombinedOutput(); err != nil {
-		return "", fmt.Errorf("typst compile failed: %w\n%s", err, out)
+	if err != nil {
+		return "", fmt.Errorf("typst compile failed: %w\n%s%s", err, stdout, stderr)
 	}
 	return pdfRelPath, nil
 }
