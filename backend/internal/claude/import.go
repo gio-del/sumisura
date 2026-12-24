@@ -89,7 +89,7 @@ func ImportedEntries(input []byte) ([]masterdata.Entry, error) {
 // forced call to the propose_entries tool. Nothing it returns is trusted or
 // written: the API layer verifies the bullets and the user approves each one.
 func (c *Client) ProposeEntries(ctx context.Context, cvText string) ([]masterdata.Entry, error) {
-	message, err := c.api.Messages.New(ctx, anthropic.MessageNewParams{
+	message, err := c.send(ctx, "import_master_data", "the CV import", inputCVText, anthropic.MessageNewParams{
 		Model:      c.modelFor(callSiteImportMasterData),
 		MaxTokens:  16384,
 		System:     []anthropic.TextBlockParam{{Text: importMasterDataSystemPrompt}},
@@ -100,7 +100,6 @@ func (c *Client) ProposeEntries(ctx context.Context, cvText string) ([]masterdat
 	if err != nil {
 		return nil, fmt.Errorf("calling Claude API: %w", err)
 	}
-	c.recordUsage("import_master_data", message.Model, message.Usage, 0)
 
 	for _, block := range message.Content {
 		if block.Type == "tool_use" && block.Name == importMasterDataToolName {
