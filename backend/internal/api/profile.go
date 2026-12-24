@@ -1,7 +1,6 @@
 package api
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 
@@ -40,8 +39,7 @@ func attachProfileVersion(profile *masterdata.Profile, dataDir string) {
 func putProfileHandler(dataDir string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var profile masterdata.Profile
-		if err := json.NewDecoder(r.Body).Decode(&profile); err != nil {
-			http.Error(w, "invalid JSON body: "+err.Error(), http.StatusBadRequest)
+		if !decodeJSON(w, r, &profile) {
 			return
 		}
 

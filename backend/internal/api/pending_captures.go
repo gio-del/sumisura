@@ -1,7 +1,6 @@
 package api
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 	"os"
@@ -46,8 +45,7 @@ var pendingCaptureMessages = map[tracking.PendingCaptureOutcome]string{
 func addPendingCaptureHandler(dataDir string, client tracking.Client, doer tracking.HTTPDoer) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req addPendingCaptureRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, "invalid JSON body: "+err.Error(), http.StatusBadRequest)
+		if !decodeJSON(w, r, &req) {
 			return
 		}
 		result, err := tracking.AddPendingCapture(r.Context(), dataDir, client, doer, tracking.PendingCaptureInput{URL: req.URL, Text: req.Text, Title: req.Title})
@@ -132,8 +130,7 @@ type completePendingCaptureRequest struct {
 func completePendingCaptureHandler(dataDir string, client tracking.Client, doer tracking.HTTPDoer) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req completePendingCaptureRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, "invalid JSON body: "+err.Error(), http.StatusBadRequest)
+		if !decodeJSON(w, r, &req) {
 			return
 		}
 		listing, application, err := tracking.CompletePendingCapture(r.Context(), dataDir, client, doer, r.PathValue("id"), tracking.CompletePendingCaptureRequest{
@@ -172,8 +169,7 @@ type suggestPendingCaptureHintsRequest struct {
 func suggestPendingCaptureHintsHandler(dataDir string, client tracking.Client) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req suggestPendingCaptureHintsRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, "invalid JSON body: "+err.Error(), http.StatusBadRequest)
+		if !decodeJSON(w, r, &req) {
 			return
 		}
 		hints, err := tracking.SuggestPendingCaptureHints(r.Context(), dataDir, client, r.PathValue("id"), req.JobDescription)

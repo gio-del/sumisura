@@ -146,8 +146,7 @@ func compareGenerationsHandler(dataDir, projectRoot string) http.HandlerFunc {
 func renderGenerationHandler(dataDir, projectRoot string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req generation.RenderRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, "invalid JSON body: "+err.Error(), http.StatusBadRequest)
+		if !decodeJSON(w, r, &req) {
 			return
 		}
 
@@ -200,8 +199,7 @@ func createGenerationHandler(dataDir, projectRoot string, client generation.Clie
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req generation.GenerateRequest
 		if r.Body != nil && r.ContentLength != 0 {
-			if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-				http.Error(w, "invalid JSON body: "+err.Error(), http.StatusBadRequest)
+			if !decodeJSON(w, r, &req) {
 				return
 			}
 		}
@@ -248,8 +246,7 @@ func previewGenerationHandler(dataDir string, client generation.Client) http.Han
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req generation.GenerateRequest
 		if r.Body != nil && r.ContentLength != 0 {
-			if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-				http.Error(w, "invalid JSON body: "+err.Error(), http.StatusBadRequest)
+			if !decodeJSON(w, r, &req) {
 				return
 			}
 		}

@@ -1,7 +1,6 @@
 package api
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 	"os"
@@ -43,8 +42,7 @@ func updateApplicationStatusHandler(dataDir string) http.HandlerFunc {
 		id := r.PathValue("id")
 
 		var req updateApplicationStatusRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, "invalid JSON body: "+err.Error(), http.StatusBadRequest)
+		if !decodeJSON(w, r, &req) {
 			return
 		}
 
@@ -88,8 +86,7 @@ type closeStaleResponse struct {
 func closeStaleApplicationsHandler(dataDir string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req closeStaleRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, "invalid JSON body: "+err.Error(), http.StatusBadRequest)
+		if !decodeJSON(w, r, &req) {
 			return
 		}
 		if len(req.Items) == 0 {
@@ -128,8 +125,7 @@ func recordApplicationGenerationHandler(dataDir string) http.HandlerFunc {
 		id := r.PathValue("id")
 
 		var req recordGenerationRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, "invalid JSON body: "+err.Error(), http.StatusBadRequest)
+		if !decodeJSON(w, r, &req) {
 			return
 		}
 		if strings.TrimSpace(req.Slug) == "" {
@@ -169,8 +165,7 @@ func contactMutation(dataDir string, decode bool, status int, mutate func(id str
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req tracking.Contact
 		if decode {
-			if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-				http.Error(w, "invalid JSON body: "+err.Error(), http.StatusBadRequest)
+			if !decodeJSON(w, r, &req) {
 				return
 			}
 		}
@@ -239,8 +234,7 @@ func updateApplicationCloseReasonHandler(dataDir string) http.HandlerFunc {
 		id := r.PathValue("id")
 
 		var req closeReasonRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, "invalid JSON body: "+err.Error(), http.StatusBadRequest)
+		if !decodeJSON(w, r, &req) {
 			return
 		}
 
@@ -277,8 +271,7 @@ func updateApplicationFollowUpHandler(dataDir string) http.HandlerFunc {
 		id := r.PathValue("id")
 
 		var req followUpRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, "invalid JSON body: "+err.Error(), http.StatusBadRequest)
+		if !decodeJSON(w, r, &req) {
 			return
 		}
 
@@ -315,8 +308,7 @@ func updateApplicationInterviewsHandler(dataDir string) http.HandlerFunc {
 		id := r.PathValue("id")
 
 		var req interviewsRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, "invalid JSON body: "+err.Error(), http.StatusBadRequest)
+		if !decodeJSON(w, r, &req) {
 			return
 		}
 
@@ -379,8 +371,7 @@ func updateApplicationMethodHandler(dataDir string) http.HandlerFunc {
 		id := r.PathValue("id")
 
 		var req tracking.ApplicationMethod
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, "invalid JSON body: "+err.Error(), http.StatusBadRequest)
+		if !decodeJSON(w, r, &req) {
 			return
 		}
 

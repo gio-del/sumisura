@@ -1,7 +1,6 @@
 package api
 
 import (
-	"encoding/json"
 	"net/http"
 
 	"github.com/gio-del/sumisura/backend/internal/postingkey"
@@ -92,8 +91,7 @@ func captureLookupHandler(dataDir string) http.HandlerFunc {
 		allowExtensionCORS(w, r)
 
 		var req captureLookupRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, "invalid JSON body: "+err.Error(), http.StatusBadRequest)
+		if !decodeJSON(w, r, &req) {
 			return
 		}
 		if len(req.URLs) > maxCaptureLookupURLs {

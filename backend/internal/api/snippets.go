@@ -1,7 +1,6 @@
 package api
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 	"os"
@@ -93,8 +92,7 @@ func attachSnippetVersion(snippet *masterdata.Snippet, dataDir string) {
 func createSnippetHandler(dataDir string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var snippet masterdata.Snippet
-		if err := json.NewDecoder(r.Body).Decode(&snippet); err != nil {
-			http.Error(w, "invalid JSON body: "+err.Error(), http.StatusBadRequest)
+		if !decodeJSON(w, r, &snippet) {
 			return
 		}
 
@@ -117,8 +115,7 @@ func putSnippetHandler(dataDir string) http.HandlerFunc {
 		id := r.PathValue("id")
 
 		var snippet masterdata.Snippet
-		if err := json.NewDecoder(r.Body).Decode(&snippet); err != nil {
-			http.Error(w, "invalid JSON body: "+err.Error(), http.StatusBadRequest)
+		if !decodeJSON(w, r, &snippet) {
 			return
 		}
 

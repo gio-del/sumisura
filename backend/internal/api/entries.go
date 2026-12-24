@@ -87,8 +87,7 @@ func attachLastModified(entry *masterdata.Entry, dataDir, projectRoot string) {
 func createEntryHandler(dataDir string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var entry masterdata.Entry
-		if err := json.NewDecoder(r.Body).Decode(&entry); err != nil {
-			http.Error(w, "invalid JSON body: "+err.Error(), http.StatusBadRequest)
+		if !decodeJSON(w, r, &entry) {
 			return
 		}
 
@@ -111,8 +110,7 @@ func putEntryHandler(dataDir string) http.HandlerFunc {
 		id := r.PathValue("id")
 
 		var entry masterdata.Entry
-		if err := json.NewDecoder(r.Body).Decode(&entry); err != nil {
-			http.Error(w, "invalid JSON body: "+err.Error(), http.StatusBadRequest)
+		if !decodeJSON(w, r, &entry) {
 			return
 		}
 

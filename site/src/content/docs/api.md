@@ -24,6 +24,10 @@ backend (ADR-0035).
 `If-Match` version token and answer `409` when the record changed under you.
 Without the header they write unconditionally.
 
+**Body size.** A request body can be up to 2 MiB, and 4 KiB on
+`POST /api/auth/session`; the CV import preview takes up to 256 KiB of text.
+A larger one answers `413` and writes nothing.
+
 The routes that call Claude can run for minutes. They carry a 10-minute
 deadline.
 
