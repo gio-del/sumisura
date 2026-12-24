@@ -13,6 +13,7 @@ import (
 
 	"github.com/gio-del/sumisura/backend/internal/atomicfile"
 	"github.com/gio-del/sumisura/backend/internal/generation"
+	"github.com/gio-del/sumisura/backend/internal/recordid"
 	"github.com/gio-del/sumisura/backend/internal/recordversion"
 	"gopkg.in/yaml.v3"
 )
@@ -298,6 +299,9 @@ func Delete(dataDir, id string) error {
 // conflict), while an Application already gone has nothing left to lose
 // and is tolerated exactly as Delete tolerates it.
 func DeleteIfMatch(dataDir, id, jobListingVersion, applicationVersion string) error {
+	if err := recordid.Check(id); err != nil {
+		return err
+	}
 	recordMu.Lock()
 	defer recordMu.Unlock()
 
@@ -323,6 +327,9 @@ func DeleteIfMatch(dataDir, id, jobListingVersion, applicationVersion string) er
 }
 
 func getJobListing(dataDir, slug string) (JobListing, error) {
+	if err := recordid.Check(slug); err != nil {
+		return JobListing{}, err
+	}
 	content, err := os.ReadFile(filepath.Join(dataDir, jobsDir, slug+".md"))
 	if err != nil {
 		return JobListing{}, err
@@ -397,6 +404,9 @@ func writeApplicationIfMatch(dataDir, id string, application Application, versio
 // ApplicationVersion returns the version token of the Application file for
 // id, computed from that file alone.
 func ApplicationVersion(dataDir, id string) (string, error) {
+	if err := recordid.Check(id); err != nil {
+		return "", err
+	}
 	return recordversion.Of(applicationPath(dataDir, id))
 }
 
@@ -404,10 +414,16 @@ func ApplicationVersion(dataDir, id string) (string, error) {
 // id — what a Job Listing delete is checked against, distinct from the
 // Application's own token.
 func JobListingVersion(dataDir, id string) (string, error) {
+	if err := recordid.Check(id); err != nil {
+		return "", err
+	}
 	return recordversion.Of(filepath.Join(dataDir, jobsDir, id+".md"))
 }
 
 func getApplication(dataDir, slug string) (Application, error) {
+	if err := recordid.Check(slug); err != nil {
+		return Application{}, err
+	}
 	content, err := os.ReadFile(filepath.Join(dataDir, applicationsDir, slug+".md"))
 	if err != nil {
 		return Application{}, err
