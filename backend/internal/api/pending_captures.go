@@ -172,6 +172,9 @@ func suggestPendingCaptureHintsHandler(dataDir string, client tracking.Client) h
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
+		if writeStopError(w, err) {
+			return
+		}
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadGateway)
 			return

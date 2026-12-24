@@ -30,6 +30,17 @@ at startup. A 401 from the API means the key; a 429 means rate limits; an error
 naming a model usually means an override in `.env` pointing at a model id that
 does not exist.
 
+## "Claude's answer was cut off" or "Claude refused to answer"
+
+The message names the step. Every Claude call has a length limit, and an answer
+that reaches it is thrown away rather than shown with content missing. Shorten
+what the message names (the Job Description, or the CV text you are importing,
+which you can import in parts) and run it again. A refusal means Claude declined
+the input, so look for what it might have objected to. Both calls are still
+billed and appear in the usage totals. An optional lookup (salary range,
+application method) that ends this way is left unresolved and does not stop the
+rest.
+
 ## Port already in use
 
 Something else is on `8080` or `5173`. Stop it, or change the ports in

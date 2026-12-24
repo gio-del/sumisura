@@ -214,6 +214,14 @@ func createGenerationHandler(dataDir, projectRoot string, client generation.Clie
 		}
 
 		result, err := generation.Generate(r.Context(), dataDir, client, req)
+		if err != nil {
+			// No GenerationRecord will carry the usage of the calls already
+			// billed, so it goes to the standalone usage log.
+			tracking.RecordStandaloneUsage(dataDir, client)
+		}
+		if writeStopError(w, err) {
+			return
+		}
 		if errors.Is(err, generation.ErrInvalidSelection) {
 			http.Error(w, err.Error(), http.StatusBadGateway)
 			return
@@ -246,6 +254,9 @@ func previewGenerationHandler(dataDir string, client generation.Client) http.Han
 		// to the standalone usage log — drained now, even on failure (the
 		// call was still billed), so it can't leak into the next Generation.
 		tracking.RecordStandaloneUsage(dataDir, client)
+		if writeStopError(w, err) {
+			return
+		}
 		if errors.Is(err, generation.ErrInvalidSelection) {
 			http.Error(w, err.Error(), http.StatusBadGateway)
 			return

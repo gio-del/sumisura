@@ -9,6 +9,7 @@ import (
 
 	"github.com/gio-del/sumisura/backend/internal/generation"
 	"github.com/gio-del/sumisura/backend/internal/masterdata"
+	"github.com/gio-del/sumisura/backend/internal/tracking"
 )
 
 // maxImportTextBytes bounds a pasted CV; a long CV is a few tens of KB.
@@ -64,6 +65,10 @@ func importPreviewHandler(dataDir string, client any) http.HandlerFunc {
 		}
 
 		proposed, err := proposer.ProposeEntries(r.Context(), req.Text)
+		tracking.RecordStandaloneUsage(dataDir, client)
+		if writeStopError(w, err) {
+			return
+		}
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadGateway)
 			return

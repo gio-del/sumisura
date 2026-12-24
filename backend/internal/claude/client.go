@@ -164,7 +164,7 @@ func (c *Client) SelectAndRewrite(ctx context.Context, req generation.SelectionR
 
 	userPrompt := selectionUserPrompt(req, candidates)
 
-	message, err := c.api.Messages.New(ctx, anthropic.MessageNewParams{
+	message, err := c.send(ctx, "selection_rewrite", "CV selection and rewrite", inputJobDescription, anthropic.MessageNewParams{
 		Model:      c.modelFor(callSiteSelectionRewrite),
 		MaxTokens:  8192,
 		System:     []anthropic.TextBlockParam{{Text: selectAndRewriteSystemPrompt}},
@@ -175,7 +175,6 @@ func (c *Client) SelectAndRewrite(ctx context.Context, req generation.SelectionR
 	if err != nil {
 		return generation.SelectionResult{}, fmt.Errorf("calling Claude API: %w", err)
 	}
-	c.recordUsage("selection_rewrite", message.Model, message.Usage, 0)
 
 	for _, block := range message.Content {
 		if block.Type != "tool_use" || block.Name != selectAndRewriteToolName {
@@ -253,7 +252,7 @@ func (c *Client) SelectOnly(ctx context.Context, req generation.SelectionRequest
 
 	userPrompt := selectionUserPrompt(generation.SelectionRequest{JobDescription: req.JobDescription}, candidates)
 
-	message, err := c.api.Messages.New(ctx, anthropic.MessageNewParams{
+	message, err := c.send(ctx, "selection_preview", "the Selection preview", inputJobDescription, anthropic.MessageNewParams{
 		Model:      c.modelFor(callSiteSelectionPreview),
 		MaxTokens:  4096,
 		System:     []anthropic.TextBlockParam{{Text: selectOnlySystemPrompt}},
@@ -264,7 +263,6 @@ func (c *Client) SelectOnly(ctx context.Context, req generation.SelectionRequest
 	if err != nil {
 		return generation.SelectionResult{}, fmt.Errorf("calling Claude API: %w", err)
 	}
-	c.recordUsage("selection_preview", message.Model, message.Usage, 0)
 
 	for _, block := range message.Content {
 		if block.Type != "tool_use" || block.Name != selectOnlyToolName {
@@ -330,7 +328,7 @@ func (c *Client) DraftCoverLetter(ctx context.Context, req generation.CoverLette
 
 	userPrompt := coverLetterUserPrompt(req.Language, req.JobDescription, candidates, snippets)
 
-	message, err := c.api.Messages.New(ctx, anthropic.MessageNewParams{
+	message, err := c.send(ctx, "cover_letter", "Cover Letter drafting", inputJobDescription, anthropic.MessageNewParams{
 		Model:      c.modelFor(callSiteCoverLetter),
 		MaxTokens:  4096,
 		System:     []anthropic.TextBlockParam{{Text: draftCoverLetterSystemPrompt}},
@@ -341,7 +339,6 @@ func (c *Client) DraftCoverLetter(ctx context.Context, req generation.CoverLette
 	if err != nil {
 		return generation.CoverLetterResult{}, fmt.Errorf("calling Claude API: %w", err)
 	}
-	c.recordUsage("cover_letter", message.Model, message.Usage, 0)
 
 	for _, block := range message.Content {
 		if block.Type != "tool_use" || block.Name != draftCoverLetterToolName {
@@ -385,7 +382,7 @@ type extractedRAL struct {
 func (c *Client) EstimateRAL(ctx context.Context, jobDescription string) (generation.RALRange, error) {
 	researchPrompt := "Research the likely gross annual salary range for the role, company, and location described in this Job Description, using web search. Summarize what you found, including a minimum and maximum figure and currency if you found a credible source, or say plainly that you couldn't find one.\n\nJob Description:\n" + jobDescription
 
-	research, err := c.api.Messages.New(ctx, anthropic.MessageNewParams{
+	research, err := c.send(ctx, "ral_estimation", "salary range research", inputJobDescription, anthropic.MessageNewParams{
 		Model:     c.modelFor(callSiteRALResearch),
 		MaxTokens: 2048,
 		Messages:  []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock(researchPrompt))},
@@ -396,7 +393,6 @@ func (c *Client) EstimateRAL(ctx context.Context, jobDescription string) (genera
 	if err != nil {
 		return generation.RALRange{}, fmt.Errorf("researching RAL range: %w", err)
 	}
-	c.recordUsage("ral_estimation", research.Model, research.Usage, research.Usage.ServerToolUse.WebSearchRequests)
 
 	var notes strings.Builder
 	for _, block := range research.Content {
@@ -405,7 +401,7 @@ func (c *Client) EstimateRAL(ctx context.Context, jobDescription string) (genera
 		}
 	}
 
-	extraction, err := c.api.Messages.New(ctx, anthropic.MessageNewParams{
+	extraction, err := c.send(ctx, "ral_estimation", "salary range extraction", inputJobDescription, anthropic.MessageNewParams{
 		Model:      c.modelFor(callSiteRALExtraction),
 		MaxTokens:  1024,
 		System:     []anthropic.TextBlockParam{{Text: "Extract a structured RAL range from these research notes by calling the extract_ral_range tool."}},
@@ -416,7 +412,6 @@ func (c *Client) EstimateRAL(ctx context.Context, jobDescription string) (genera
 	if err != nil {
 		return generation.RALRange{}, fmt.Errorf("extracting RAL range: %w", err)
 	}
-	c.recordUsage("ral_estimation", extraction.Model, extraction.Usage, 0)
 
 	for _, block := range extraction.Content {
 		if block.Type != "tool_use" || block.Name != extractRALToolName {
@@ -480,7 +475,7 @@ type inferredApplicationMethod struct {
 // apply for jobDescription's role, via a forced call to the
 // infer_application_method tool (story 5).
 func (c *Client) InferApplicationMethod(ctx context.Context, jobDescription string) (tracking.ApplicationMethod, error) {
-	message, err := c.api.Messages.New(ctx, anthropic.MessageNewParams{
+	message, err := c.send(ctx, "application_method_inference", "application method detection", inputJobDescription, anthropic.MessageNewParams{
 		Model:      c.modelFor(callSiteApplicationMethodInference),
 		MaxTokens:  512,
 		System:     []anthropic.TextBlockParam{{Text: inferApplicationMethodSystemPrompt}},
@@ -491,7 +486,6 @@ func (c *Client) InferApplicationMethod(ctx context.Context, jobDescription stri
 	if err != nil {
 		return tracking.ApplicationMethod{}, fmt.Errorf("calling Claude API: %w", err)
 	}
-	c.recordUsage("application_method_inference", message.Model, message.Usage, 0)
 
 	for _, block := range message.Content {
 		if block.Type != "tool_use" || block.Name != inferApplicationMethodToolName {
@@ -531,7 +525,7 @@ func suggestCaptureHintsTool() anthropic.ToolUnionParam {
 // a pasted Job Description, via a forced call to the suggest_capture_hints
 // tool (issue #200). The result only pre-fills a form the user confirms.
 func (c *Client) SuggestCaptureHints(ctx context.Context, jobDescription string) (tracking.CaptureHints, error) {
-	message, err := c.api.Messages.New(ctx, anthropic.MessageNewParams{
+	message, err := c.send(ctx, "capture_hints", "company and job title detection", inputJobDescription, anthropic.MessageNewParams{
 		Model:      c.modelFor(callSiteCaptureHints),
 		MaxTokens:  256,
 		System:     []anthropic.TextBlockParam{{Text: suggestCaptureHintsSystemPrompt}},
@@ -542,7 +536,6 @@ func (c *Client) SuggestCaptureHints(ctx context.Context, jobDescription string)
 	if err != nil {
 		return tracking.CaptureHints{}, fmt.Errorf("calling Claude API: %w", err)
 	}
-	c.recordUsage("capture_hints", message.Model, message.Usage, 0)
 
 	for _, block := range message.Content {
 		if block.Type != "tool_use" || block.Name != suggestCaptureHintsToolName {
@@ -589,7 +582,7 @@ func (c *Client) SuggestContact(ctx context.Context, company, jobDescription str
 		company, jobDescription,
 	)
 
-	research, err := c.api.Messages.New(ctx, anthropic.MessageNewParams{
+	research, err := c.send(ctx, "contact_suggestion", "contact research", inputJobDescription, anthropic.MessageNewParams{
 		Model:     c.modelFor(callSiteContactResearch),
 		MaxTokens: 2048,
 		Messages:  []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock(researchPrompt))},
@@ -600,7 +593,6 @@ func (c *Client) SuggestContact(ctx context.Context, company, jobDescription str
 	if err != nil {
 		return tracking.Contact{}, fmt.Errorf("researching contact: %w", err)
 	}
-	c.recordUsage("contact_suggestion", research.Model, research.Usage, research.Usage.ServerToolUse.WebSearchRequests)
 
 	var notes strings.Builder
 	for _, block := range research.Content {
@@ -609,7 +601,7 @@ func (c *Client) SuggestContact(ctx context.Context, company, jobDescription str
 		}
 	}
 
-	extraction, err := c.api.Messages.New(ctx, anthropic.MessageNewParams{
+	extraction, err := c.send(ctx, "contact_suggestion", "contact extraction", inputJobDescription, anthropic.MessageNewParams{
 		Model:      c.modelFor(callSiteContactExtraction),
 		MaxTokens:  512,
 		System:     []anthropic.TextBlockParam{{Text: "Extract a structured contact from these research notes by calling the extract_contact tool."}},
@@ -620,7 +612,6 @@ func (c *Client) SuggestContact(ctx context.Context, company, jobDescription str
 	if err != nil {
 		return tracking.Contact{}, fmt.Errorf("extracting contact: %w", err)
 	}
-	c.recordUsage("contact_suggestion", extraction.Model, extraction.Usage, 0)
 
 	for _, block := range extraction.Content {
 		if block.Type != "tool_use" || block.Name != extractContactToolName {

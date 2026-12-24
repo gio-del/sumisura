@@ -97,7 +97,12 @@ func Generate(ctx context.Context, dataDir string, client Client, req GenerateRe
 	}
 
 	ral, err := ResolveRAL(ctx, jobDescription, "", client)
-	if err != nil {
+	// The salary estimate is optional: a cut-off or refused one must not
+	// throw away a finished Selection and Cover Letter.
+	var stopped *StopError
+	if errors.As(err, &stopped) {
+		ral = RALRange{Source: RALSourceUnresolved}
+	} else if err != nil {
 		return GenerateResult{}, fmt.Errorf("resolving RAL range: %w", err)
 	}
 
