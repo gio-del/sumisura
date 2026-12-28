@@ -83,11 +83,71 @@ func TestTypstMissingAndWrongVersion(t *testing.T) {
 }
 
 func TestClaudeKey(t *testing.T) {
-	if it := find(Check(fakeEnv(goodFiles, nil)), "claudeKey"); it.Status != StatusMissing {
-		t.Fatalf("%+v", it)
+	r := Check(fakeEnv(goodFiles, nil))
+	if it := find(r, "claudeKey"); it.Status != StatusMissing || !it.Required || r.Ready {
+		t.Fatalf("%+v ready=%v", it, r.Ready)
 	}
-	if it := find(Check(fakeEnv(goodFiles, map[string]string{"SUMISURA_CLAUDE_BACKEND": "claude-code"})), "claudeKey"); it.Status != StatusNotNeeded {
-		t.Fatalf("%+v", it)
+	for _, id := range []string{"claudeCli", "claudeToken"} {
+		if it := find(r, id); it.ID != "" {
+			t.Errorf("api mode must not report %s: %+v", id, it)
+		}
+	}
+}
+
+func TestClaudeCodeAllSet(t *testing.T) {
+	r := Check(fakeEnv(goodFiles, map[string]string{
+		"SUMISURA_CLAUDE_BACKEND": "claude-code",
+		"CLAUDE_CODE_OAUTH_TOKEN": "oauth-secret",
+		"ANTHROPIC_API_KEY":       "sk-secret",
+	}))
+	if !r.Ready {
+		t.Fatalf("not ready: %+v", r)
+	}
+	for _, id := range []string{"claudeCli", "claudeToken", "claudeKey"} {
+		if it := find(r, id); it.Status != StatusOK {
+			t.Errorf("%s = %+v", id, it)
+		}
+	}
+	for _, it := range r.Items {
+		if strings.Contains(it.Hint, "oauth-secret") || strings.Contains(it.Hint, "sk-secret") {
+			t.Errorf("hint leaks a secret: %q", it.Hint)
+		}
+	}
+}
+
+func TestClaudeCodeWithoutBinaryIsNotReady(t *testing.T) {
+	e := fakeEnv(goodFiles, map[string]string{"SUMISURA_CLAUDE_BACKEND": "claude-code"})
+	e.LookPath = func(name string) (string, error) {
+		if name == "claude" {
+			return "", errors.New("nope")
+		}
+		return "/bin/x", nil
+	}
+	r := Check(e)
+	it := find(r, "claudeCli")
+	if it.Status != StatusMissing || !it.Required || r.Ready {
+		t.Fatalf("%+v ready=%v", it, r.Ready)
+	}
+	if !strings.Contains(it.Hint, "Install Claude Code") {
+		t.Errorf("hint does not name the fix: %q", it.Hint)
+	}
+}
+
+func TestClaudeCodeMissingTokenAndKeyDoNotBlock(t *testing.T) {
+	r := Check(fakeEnv(goodFiles, map[string]string{"SUMISURA_CLAUDE_BACKEND": "claude-code"}))
+	if !r.Ready {
+		t.Fatalf("not ready: %+v", r)
+	}
+	for _, id := range []string{"claudeToken", "claudeKey"} {
+		if it := find(r, id); it.Status != StatusMissing || it.Required {
+			t.Errorf("%s = %+v", id, it)
+		}
+	}
+	hint := find(r, "claudeKey").Hint
+	for _, feature := range []string{"RAL estimation", "contact research", "capture hints", "Application Method inference"} {
+		if !strings.Contains(hint, feature) {
+			t.Errorf("hint does not list %q: %q", feature, hint)
+		}
 	}
 }
 

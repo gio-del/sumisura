@@ -38,6 +38,16 @@ at startup. A 401 from the API means the key; a 429 means rate limits; an error
 naming a model usually means an override in `.env` pointing at a model id that
 does not exist.
 
+## The claude-code backend does not work
+
+With `SUMISURA_CLAUDE_BACKEND=claude-code`, the `claude` binary must be on the
+backend's `PATH`; the published image does not include it. Install Claude Code
+where the backend runs, or switch back to `api`. If calls fail to authenticate,
+put a token from `claude setup-token` in `CLAUDE_CODE_OAUTH_TOKEN` (not needed
+if `claude` is already signed in there) and restart. RAL estimation, contact
+research, capture hints and Application Method inference still need
+`ANTHROPIC_API_KEY`.
+
 ## "Claude's answer was cut off" or "Claude refused to answer"
 
 The message names the step. Every Claude call has a length limit, and an answer

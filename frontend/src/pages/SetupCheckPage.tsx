@@ -4,6 +4,8 @@ import type { SetupCheck, SetupCheckItem, SetupCheckStatus } from '@/api/types'
 
 const titles: Record<string, string> = {
   typst: 'Typst',
+  claudeCli: 'Claude Code CLI',
+  claudeToken: 'Claude Code token',
   claudeKey: 'Claude API key',
   profile: 'Profile',
   entries: 'Master Data Entries',
