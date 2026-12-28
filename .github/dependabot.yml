@@ -23,7 +23,7 @@
 # gate there, and a dependency-update pull request is not a Visual Review.
 # So: no ecosystem covers that file and no custom updater is added for it.
 # Bumping it stays a single, deliberate human edit in typst-version.txt.
-# The `poppler-utils` apt pin in backend/Dockerfile is likewise untouched
+# The `poppler-utils` apt pin in Dockerfile and backend/Dockerfile is likewise untouched
 # (ADR-0012 pinned it to keep the ATS-parsability check's behavior stable);
 # the Debian base-image bump that would invalidate it arrives as a major
 # update, on its own, which is exactly the pull request where a reviewer
@@ -134,13 +134,15 @@ updates:
           - minor
           - patch
 
-  # Container base images: the backend's Go build stage and Debian runtime
-  # stage, and the frontend's Node image. Note that the backend's final stage
+  # Container base images: the release image's stages (/, the root
+  # Dockerfile), the backend's Go build stage and Debian runtime stage, and
+  # the frontend's Node image. Note that the backend's final stage
   # is deliberately not distroless (ADR-0012) — Render needs a real typst
   # binary and Liberation Sans on PATH. A tag bump must never quietly undo
   # that shape.
   - package-ecosystem: docker
     directories:
+      - /
       - /backend
       - /frontend
     schedule:
@@ -164,6 +166,14 @@ updates:
       - dependencies
       - docker
     groups:
+      # The release and development images must build the frontend on the same
+      # Node major (backend/internal/docsdrift fails otherwise), so a Node
+      # major moves both Dockerfiles in one pull request.
+      node-major:
+        patterns:
+          - node
+        update-types:
+          - major
       base-images:
         patterns:
           - "*"

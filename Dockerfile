@@ -4,7 +4,7 @@
 # Development is unchanged and does not use this file — docker-compose.yml
 # still builds backend/Dockerfile and runs the Vite dev server beside it.
 
-FROM node:22-slim AS frontend
+FROM node:26-slim AS frontend
 WORKDIR /app
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
