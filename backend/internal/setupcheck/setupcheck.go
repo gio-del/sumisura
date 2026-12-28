@@ -1,6 +1,6 @@
 // Package setupcheck answers "is this installation usable?" without calling
-// Claude or the network: typst on PATH at the pinned version, a Claude key,
-// Master Data present, template/ and output/ in place, the optional prose
+// Claude or the network: typst on PATH at the pinned version, a Claude key (or,
+// with the claude-code backend, the claude CLI and its token), Master Data present, template/ and output/ in place, the optional prose
 // clean-up and LAN mode's token. It only reads; every outside dependency is
 // injected through Env so the checks are testable. It never returns the value
 // of a secret, only whether it is set.
@@ -97,8 +97,11 @@ func (e Env) WithDefaults() Env {
 // Check runs every check.
 func Check(e Env) Report {
 	e = e.WithDefaults()
-	items := []Item{
-		checkTypst(e),
+	items := []Item{checkTypst(e)}
+	if usesClaudeCode(e) {
+		items = append(items, checkClaudeCLI(e), checkClaudeToken(e))
+	}
+	items = append(items,
 		checkClaudeKey(e),
 		checkProfile(e),
 		checkEntries(e),
@@ -107,7 +110,7 @@ func Check(e Env) Report {
 		checkPython(e),
 		checkCleanSkill(e),
 		checkLAN(e),
-	}
+	)
 	ready := true
 	for _, it := range items {
 		if it.Required && it.Status == StatusMissing {
@@ -163,15 +166,39 @@ func checkTypst(e Env) Item {
 	return ok(id, true, "typst "+got+" is installed.")
 }
 
+func usesClaudeCode(e Env) bool {
+	return e.Getenv("SUMISURA_CLAUDE_BACKEND") == "claude-code"
+}
+
+func checkClaudeCLI(e Env) Item {
+	const id = "claudeCli"
+	if _, err := e.LookPath("claude"); err != nil {
+		return missing(id, true, "claude is not on PATH, so the claude-code backend cannot run. Install Claude Code where the backend runs (the published image does not include it), or set SUMISURA_CLAUDE_BACKEND=api with ANTHROPIC_API_KEY, then restart. "+troubleshooting)
+	}
+	return ok(id, true, "claude is on PATH.")
+}
+
+func checkClaudeToken(e Env) Item {
+	const id = "claudeToken"
+	if strings.TrimSpace(e.Getenv("CLAUDE_CODE_OAUTH_TOKEN")) == "" {
+		return missing(id, false, "CLAUDE_CODE_OAUTH_TOKEN is not set. This is fine if claude is already signed in where the backend runs; otherwise run `claude setup-token`, put the token in .env and restart.")
+	}
+	return ok(id, false, "CLAUDE_CODE_OAUTH_TOKEN is set.")
+}
+
+// checkClaudeKey is required with the api backend. With claude-code the key
+// only serves the calls that still go to the API (ADR-0047).
 func checkClaudeKey(e Env) Item {
 	const id = "claudeKey"
-	if e.Getenv("SUMISURA_CLAUDE_BACKEND") == "claude-code" {
-		return notNeeded(id, true, "The claude-code backend uses your own Claude subscription; no API key is needed.")
+	set := strings.TrimSpace(e.Getenv("ANTHROPIC_API_KEY")) != ""
+	required := !usesClaudeCode(e)
+	switch {
+	case set:
+		return ok(id, required, "ANTHROPIC_API_KEY is set.")
+	case required:
+		return missing(id, required, "ANTHROPIC_API_KEY is empty, so every Claude call fails. Set it in .env and restart. "+troubleshooting)
 	}
-	if strings.TrimSpace(e.Getenv("ANTHROPIC_API_KEY")) == "" {
-		return missing(id, true, "ANTHROPIC_API_KEY is empty, so every Claude call fails. Set it in .env and restart. "+troubleshooting)
-	}
-	return ok(id, true, "ANTHROPIC_API_KEY is set.")
+	return missing(id, required, "Optional with claude-code, but RAL estimation, contact research, capture hints and Application Method inference still need ANTHROPIC_API_KEY. Set it in .env and restart to use them.")
 }
 
 func checkProfile(e Env) Item {
