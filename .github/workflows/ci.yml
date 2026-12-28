@@ -208,6 +208,55 @@ jobs:
             python3 -I /opt/clean-user-facing-text/scripts/inspect_text.py --stylometry --json out.txt >/dev/null &&
             test "$(cat out.txt)" = "Smoke test."'
 
+      # The offline commands, with nothing but the release compose file beside
+      # data/: export, lose a record, restore it, then migrate a legacy one.
+      # Exit codes 0, 1, 2 and 3 have to reach the shell as they are.
+      - name: Restore and migrate records with the image
+        run: |
+          set -euo pipefail
+          cp docker-compose.release.yml smoke/
+          # Give the image just built the name the release compose file asks for.
+          docker tag sumisura:ci "$(SUMISURA_VERSION=ci docker compose \
+            -f smoke/docker-compose.release.yml config --images)"
+          record=experience/example-client-a.md
+          curl -fsS -o export.zip http://127.0.0.1:8080/api/export
+          cp "smoke/data/$record" record.orig
+          rm "smoke/data/$record"
+
+          expect() {
+            want=$1
+            shift
+            got=0
+            SUMISURA_VERSION=ci docker compose -f smoke/docker-compose.release.yml \
+              run --rm -T -v "$PWD/export.zip:/tmp/export.zip:ro" sumisura "$@" || got=$?
+            test "$got" = "$want" || { echo "$*: exit $got, want $want" >&2; exit 1; }
+          }
+          owned() {
+            test "$(stat -c %u:%g "$1")" = "$(id -u):$(id -g)" \
+              || { echo "$1 is not owned by the owner of data/" >&2; exit 1; }
+          }
+
+          expect 3 restore-records /tmp/export.zip
+          test ! -e "smoke/data/$record" || { echo "the dry run wrote" >&2; exit 1; }
+          expect 0 restore-records -write /tmp/export.zip
+          cmp record.orig "smoke/data/$record"
+          owned "smoke/data/$record"
+          expect 1 restore-records /tmp/missing.zip
+          expect 2 restore-records
+
+          mkdir -p smoke/data/jobs smoke/data/applications
+          printf -- '---\ntitle: Backend Engineer\ncompany: Example Co\nsource: manual\nsavedAt: "2026-09-08T09:14:07Z"\n---\n\nBuild Go services.\n' \
+            > smoke/data/jobs/example-co.md
+          printf 'jobListingId: example-co\nstatus: saved\nmethod:\n    kind: unresolved\n    value: ""\n' \
+            > smoke/data/applications/example-co.md
+          expect 3 migrate-records
+          expect 0 migrate-records -write
+          for f in smoke/data/jobs/example-co.md smoke/data/applications/example-co.md; do
+            grep -q schemaVersion "$f"
+            owned "$f"
+          done
+          expect 0 migrate-records
+
       # An install from before the entrypoint has root-owned files: it has to
       # keep starting and writing, and say how to change the ownership.
       - name: Root-owned files keep the old behaviour
