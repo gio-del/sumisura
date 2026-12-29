@@ -3,6 +3,7 @@ package tracking
 import (
 	"context"
 	"errors"
+	"net/url"
 	"os"
 	"path/filepath"
 	"sort"
@@ -11,7 +12,9 @@ import (
 	"time"
 
 	"github.com/gio-del/sumisura/backend/internal/atomicfile"
+	"github.com/gio-del/sumisura/backend/internal/atsboard"
 	"github.com/gio-del/sumisura/backend/internal/freshness"
+	"github.com/gio-del/sumisura/backend/internal/postingkey"
 )
 
 // CheckFreshness runs an on-demand liveness check (issue #59, "Job
@@ -33,7 +36,7 @@ func CheckFreshness(ctx context.Context, dataDir string, doer HTTPDoer, id strin
 		return listing, nil
 	}
 
-	status := freshness.Check(ctx, doer, listing.URL)
+	status := checkPosting(ctx, doer, listing.URL)
 
 	// The record may have been edited or deleted during the check: apply the
 	// result to what is on disk now.
@@ -51,6 +54,53 @@ func CheckFreshness(ctx context.Context, dataDir string, doer HTTPDoer, id strin
 		return JobListing{}, err
 	}
 	return listing, nil
+}
+
+// checkPosting classifies the posting at rawURL. Greenhouse and Ashby keep
+// answering 200 for a removed job's page (issue #396), so for their URLs the
+// public job board API is asked instead of the page; an API failure is
+// Unknown, never a fallback to the page. Every other URL is fetched by
+// freshness.Check.
+func checkPosting(ctx context.Context, doer HTTPDoer, rawURL string) freshness.Status {
+	key, ok := postingkey.Of(rawURL)
+	if !ok || (key.Provider != postingkey.Greenhouse && key.Provider != postingkey.Ashby) {
+		return freshness.Check(ctx, doer, rawURL)
+	}
+	u, err := url.Parse(strings.TrimSpace(rawURL))
+	if err != nil {
+		return freshness.StatusUnknown // unreachable: Of already parsed it
+	}
+	// key.Board is lowercased; ask the API for the slug as the link spells it.
+	board, _, _ := strings.Cut(strings.TrimLeft(u.EscapedPath(), "/"), "/")
+
+	if key.Provider == postingkey.Greenhouse {
+		open, err := atsboard.GreenhouseJobOpen(ctx, doer, board, key.ID)
+		switch {
+		case err != nil:
+			return freshness.StatusUnknown
+		case open:
+			return freshness.StatusLive
+		// The API host is the US one: what it lacks says nothing about a
+		// board hosted in the EU.
+		case strings.HasSuffix(strings.ToLower(u.Hostname()), ".eu.greenhouse.io"):
+			return freshness.StatusUnknown
+		default:
+			return freshness.StatusUnreachable
+		}
+	}
+
+	listings, err := atsboard.FetchAshbyListings(ctx, doer, board)
+	if err != nil {
+		return freshness.StatusUnknown
+	}
+	for _, l := range listings {
+		if other, ok := postingkey.Of(l.URL); ok && other.ID == key.ID {
+			return freshness.StatusLive
+		}
+	}
+	// Not known whether the list holds every open job (unlisted ones may be
+	// left out), so absence is not proof that it closed.
+	return freshness.StatusUnknown
 }
 
 // toFreshnessStatus maps freshness.Check's pure classification result onto
