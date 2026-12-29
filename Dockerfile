@@ -25,6 +25,10 @@ ARG TARGETARCH
 RUN CGO_ENABLED=0 GOARCH=${TARGETARCH} go build \
     -ldflags "-X github.com/gio-del/sumisura/backend/internal/version.Version=${VERSION}" \
     -o /out/server ./cmd/server
+# The offline record commands, so an install from the image can restore an
+# export and migrate records without Go or a checkout.
+RUN CGO_ENABLED=0 GOARCH=${TARGETARCH} go build \
+    -o /out/ ./cmd/restore-records ./cmd/migrate-records
 
 # The prose clean-up scripts (issue #231): fetched and verified here, at
 # build time, with the same lock and the same script the tailor-cv skill
@@ -70,6 +74,7 @@ WORKDIR /workspace
 COPY template/ /workspace/template/
 COPY --from=cleanskill /clean-skill /opt/clean-user-facing-text
 COPY --from=backend /out/server /usr/local/bin/sumisura
+COPY --from=backend /out/restore-records /out/migrate-records /usr/local/bin/
 COPY --from=frontend /app/dist /workspace/web
 # Readable whatever the umask of the checkout: the server may not be root.
 RUN chmod -R a+rX /workspace
@@ -81,5 +86,6 @@ ENV DATA_DIR=/workspace/data \
     SUMISURA_CLEAN_SKILL_DIR=/opt/clean-user-facing-text \
     PORT=8080
 EXPOSE 8080
-# Starts the server as the owner of /workspace/data when run as root.
+# Starts the server (or restore-records / migrate-records, when named as the
+# first argument) as the owner of /workspace/data when run as root.
 ENTRYPOINT ["/usr/local/bin/sumisura-entrypoint"]

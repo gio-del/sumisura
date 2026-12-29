@@ -55,7 +55,27 @@ Back up first if you are nervous. `data/` is not in git — use **Export backup*
 
 The zip from **Export backup** holds `profile.yaml`, `experience/`, `projects/`, `cover-letter-snippets/`, `jobs/`, `applications/`, `pending-captures/`, `tracked-boards.yaml`, `tracked-boards-seen.yaml`, `usage-log.json` and `usage-log.incomplete.json`, each when it exists (a zip exported with `?scope=tracking` has only the three tracking directories). Older zips without the last four files restore as before.
 To put it back on a new machine, or after losing `data/`, use the offline
-restore command. It is a dry run unless you pass `-write`:
+restore command. It is a dry run unless you pass `-write`.
+
+**Running a published image** (from the next release on; older images do not
+have the command). Run these next to your `docker-compose.release.yml`, with
+`export.zip` in the same directory:
+
+```sh
+mkdir -p data output                       # on a new machine: so that they are yours, not root's
+docker compose -f docker-compose.release.yml stop
+docker compose -f docker-compose.release.yml run --rm -v "$PWD/export.zip:/tmp/export.zip:ro" \
+  sumisura restore-records /tmp/export.zip                       # report only
+docker compose -f docker-compose.release.yml run --rm -v "$PWD/export.zip:/tmp/export.zip:ro" \
+  sumisura restore-records -write /tmp/export.zip                # apply
+docker compose -f docker-compose.release.yml up
+```
+
+The command runs as the owner of `data/`, as the app does, so the restored files
+are yours. (If `data/` or some files in it are root's, it runs as root and says
+so; see [the note on file ownership](#next-release--the-published-image-no-longer-writes-files-as-root).)
+
+**Running from a checkout:**
 
 ```sh
 cd backend
@@ -76,7 +96,20 @@ If the zip comes from an earlier version, run the migration below afterwards.
 
 Some releases add fields to Job Listing and Application records. Records written
 earlier read as legacy and keep working, but a one-shot migration brings them
-current. It is a dry run unless you pass `-write`:
+current. It is a dry run unless you pass `-write`.
+
+**Running a published image** (from the next release on). Stop the app first,
+so that nothing else writes the records meanwhile:
+
+```sh
+docker compose -f docker-compose.release.yml stop
+docker compose -f docker-compose.release.yml run --rm sumisura migrate-records          # report only
+cp -r data data-backup                                                                  # these files are not in git
+docker compose -f docker-compose.release.yml run --rm sumisura migrate-records -write   # apply
+docker compose -f docker-compose.release.yml up
+```
+
+**Running from a checkout:**
 
 ```sh
 cd backend
@@ -163,7 +196,9 @@ the new `ALLOWED_HOSTS` line into your compose file if you keep your own.
 Two things to do, in this order.
 
 **Run the record migration.** Job Listings now record **where the role is**, so
-records written before this release are a schema version behind:
+records written before this release are a schema version behind (with a
+published image, use the Docker commands under
+[Migrating records](#migrating-records)):
 
 ```sh
 cd backend

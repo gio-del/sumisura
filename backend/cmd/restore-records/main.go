@@ -90,7 +90,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stdout, "Re-run with -write to apply.")
 	}
 	if report.Pending() {
-		fmt.Fprintln(stdout, "If the export came from an earlier version, run migrate-records next (cd backend && go run ./cmd/migrate-records -data-dir ../data).")
+		fmt.Fprintln(stdout, "If the export came from an earlier version, run migrate-records next (see the Upgrading page of the docs).")
 	}
 
 	if report.DryRun && report.Pending() {

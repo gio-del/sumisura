@@ -4,19 +4,28 @@
 # person who installed it and not to root. An explicit `user:` in compose is
 # left alone, and an install whose files are already root-owned keeps running
 # as root, with one line saying how to change that.
+#
+# `restore-records` or `migrate-records` as the first argument runs that
+# offline command instead of the server, as the same user.
 set -eu
 
-server=/usr/local/bin/sumisura
+program=/usr/local/bin/sumisura
+case ${1:-} in
+restore-records | migrate-records)
+	program=/usr/local/bin/$1
+	shift
+	;;
+esac
 data=${DATA_DIR:-/workspace/data}
 output=${PROJECT_ROOT:-/workspace}/output
 
 if [ "$(id -u)" != 0 ]; then
 	[ -w "${HOME:-/}" ] || export HOME=/tmp
-	exec "$server" "$@"
+	exec "$program" "$@"
 fi
 
 # No data directory mounted: there is no owner to follow.
-[ -d "$data" ] || exec "$server" "$@"
+[ -d "$data" ] || exec "$program" "$@"
 
 uid=$(stat -L -c %u "$data")
 gid=$(stat -L -c %g "$data")
@@ -24,7 +33,7 @@ gid=$(stat -L -c %g "$data")
 as_root() {
 	echo "sumisura: running as root because $1; to run as your own user, run on the host: sudo chown -R \"\$(id -u):\$(id -g)\" data output, then restart (with rootless Docker root is expected)" >&2
 	shift
-	exec "$server" "$@"
+	exec "$program" "$@"
 }
 
 [ "$uid" != 0 ] || as_root "$data is owned by root" "$@"
@@ -48,4 +57,4 @@ for dir in "$data" "$output"; do
 done
 
 export HOME=/tmp
-exec setpriv --reuid="$uid" --regid="$gid" --clear-groups --no-new-privs "$server" "$@"
+exec setpriv --reuid="$uid" --regid="$gid" --clear-groups --no-new-privs "$program" "$@"
