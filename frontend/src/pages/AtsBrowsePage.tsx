@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { addTrackedBoard, duplicatePosting, listAtsListings, listTrackedBoards, removeTrackedBoard, saveJobListing } from '@/api/client'
 import type { AtsListing, AtsProvider, SaveConflict, SaveJobListingResult, TrackedBoard } from '@/api/types'
@@ -27,7 +27,11 @@ function titleCase(slug: string): string {
 export default function AtsBrowsePage() {
   const [provider, setProvider] = useState<AtsProvider>('greenhouse')
   const [boardSlug, setBoardSlug] = useState('')
-  const [listings, setListings] = useState<AtsListing[] | null>(null)
+  // The roles on screen together with the board they came from: the form can
+  // be edited after a fetch, so saving must never read the board from it.
+  const [fetched, setFetched] = useState<{ provider: AtsProvider; slug: string; listings: AtsListing[] } | null>(null)
+  // Numbers each fetch, so an answer that is no longer the latest is dropped.
+  const latestFetch = useRef(0)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [savingUrl, setSavingUrl] = useState<string | null>(null)
@@ -47,22 +51,25 @@ export default function AtsBrowsePage() {
 
   const currentTracked = trackedBoards.find((b) => b.provider === provider && b.slug === boardSlug.trim())
 
+  const listings = fetched?.listings
+
   async function fetchListings(p: AtsProvider, slug: string) {
+    const request = ++latestFetch.current
     setError(null)
-    setListings(null)
+    setFetched(null)
     setLoading(true)
     try {
       const result = await listAtsListings(p, slug)
-      setListings(result)
+      if (request === latestFetch.current) setFetched({ provider: p, slug, listings: result })
       // Fetching updates the board's seen-state server-side (story 3), so
       // refresh the tracked-board badges to reflect the now-reset count.
       listTrackedBoards()
         .then(setTrackedBoards)
         .catch(() => {})
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      if (request === latestFetch.current) setError(err instanceof Error ? err.message : String(err))
     } finally {
-      setLoading(false)
+      if (request === latestFetch.current) setLoading(false)
     }
   }
 
@@ -98,13 +105,14 @@ export default function AtsBrowsePage() {
   }
 
   async function handleSave(listing: AtsListing) {
+    if (!fetched) return
     setSaveError(null)
     setDuplicate(null)
     setSavingUrl(listing.url)
     try {
       const result = await saveJobListing({
         title: listing.title,
-        company: titleCase(boardSlug.trim()),
+        company: titleCase(fetched.slug),
         url: listing.url,
         jobDescription: listing.description,
         logoUrl: listing.logoUrl,
