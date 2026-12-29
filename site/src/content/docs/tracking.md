@@ -80,7 +80,26 @@ Each Application carries:
 - an optional **close reason** once it is rejected or withdrawn
 - **contacts**: as many as the process has (recruiter, hiring manager, referral, other), each with an email and an optional phone or link, added, edited and removed one by one from the Job Listing page; one can be suggested for you. The email draft goes to the first recruiter unless you pick another
 - every **Generation** produced for the job, with the model used and its cost
-- a **freshness** check: is the posting still live?
+- a **freshness** check: is the posting still live? See [How freshness is decided](#how-freshness-is-decided)
+
+### How freshness is decided
+
+A check answers **live**, **unreachable** (the posting is gone) or
+**unknown** (it could not tell). Nothing is archived or changed besides that
+answer.
+
+- **Greenhouse** links (`…greenhouse.io/<board>/jobs/<id>`) are looked up in
+  Greenhouse's public job board API, because a closed job's page can still
+  load. A job the API has is live. A job it lacks, on a board it knows, is
+  unreachable (unknown for an EU-hosted board). An unknown board or an API
+  error is unknown.
+- **Ashby** links (`jobs.ashbyhq.com/<board>/<id>`) are looked up in the
+  board's public job list. A job in the list is live; one that is not, or an
+  API error, is unknown, never unreachable.
+- **Every other link**, including Lever and company career pages that embed a
+  board, is opened: a successful answer is live, a "not found" (404) is
+  unreachable, and anything else (a login page, a timeout, a server error) is
+  unknown.
 
 The Applications view groups everything by status, and floats stale
 applications — nothing has moved for two weeks — to the top of their group.
