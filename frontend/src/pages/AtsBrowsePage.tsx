@@ -142,7 +142,7 @@ export default function AtsBrowsePage() {
                   size="sm"
                   variant="outline"
                   // A long board name wraps, so its mark never leaves the screen.
-                  className="h-auto min-h-8 max-w-full shrink flex-wrap py-1 whitespace-normal [overflow-wrap:anywhere]"
+                  className="h-auto min-h-11 max-w-full shrink flex-wrap py-1 whitespace-normal [overflow-wrap:anywhere]"
                   onClick={() => handleTrackedBoardClick(board)}
                 >
                   {board.label || board.slug} <span className="text-muted-foreground">({providerLabel[board.provider]})</span>
