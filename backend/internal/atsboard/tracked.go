@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync"
 
 	"github.com/gio-del/sumisura/backend/internal/atomicfile"
 	"gopkg.in/yaml.v3"
@@ -11,6 +12,12 @@ import (
 
 // TrackedBoardsFile is the tracked list's file name under the data directory.
 const TrackedBoardsFile = "tracked-boards.yaml"
+
+// writeMu serialises every read-modify-write of the tracked list and of the
+// seen-state, so concurrent requests don't overwrite each other's changes. It
+// is never held across a network call. Readers don't need it: writes are
+// atomic.
+var writeMu sync.Mutex
 
 // TrackedBoard is one company/board the user checks regularly (story 5),
 // so they don't have to re-enter its provider and slug every time. Stored
@@ -52,6 +59,9 @@ func ListTrackedBoards(dataDir string) ([]TrackedBoard, error) {
 // AddTrackedBoard adds provider/slug to the tracked list, or updates its
 // label if that provider/slug is already tracked (upsert, keyed by ID).
 func AddTrackedBoard(dataDir string, provider Provider, slug, label string) (TrackedBoard, error) {
+	writeMu.Lock()
+	defer writeMu.Unlock()
+
 	boards, err := ListTrackedBoards(dataDir)
 	if err != nil {
 		return TrackedBoard{}, err
@@ -80,6 +90,9 @@ func AddTrackedBoard(dataDir string, provider Provider, slug, label string) (Tra
 // RemoveTrackedBoard removes the tracked board with the given id, if
 // present.
 func RemoveTrackedBoard(dataDir, id string) error {
+	writeMu.Lock()
+	defer writeMu.Unlock()
+
 	boards, err := ListTrackedBoards(dataDir)
 	if err != nil {
 		return err

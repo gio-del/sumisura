@@ -139,6 +139,11 @@ export default function AtsBrowsePage() {
               <TooltipTrigger asChild>
                 <Button type="button" size="sm" variant="outline" onClick={() => handleTrackedBoardClick(board)}>
                   {board.label || board.slug} <span className="text-muted-foreground">({providerLabel[board.provider]})</span>
+                  {board.error && (
+                    <Badge variant="destructive" className="ml-1">
+                      could not check
+                    </Badge>
+                  )}
                   {board.newCount > 0 && (
                     <Badge variant="default" className="ml-1">
                       {board.newCount} new
@@ -146,8 +151,10 @@ export default function AtsBrowsePage() {
                   )}
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>
-                {board.newCount > 0
+              <TooltipContent className="max-w-xs break-words">
+                {board.error
+                  ? `Could not check: ${board.error}`
+                  : board.newCount > 0
                   ? `${board.newCount} new listing${board.newCount === 1 ? '' : 's'} since last check`
                   : 'Load open roles from this tracked board'}
               </TooltipContent>
