@@ -137,7 +137,14 @@ export default function AtsBrowsePage() {
           {trackedBoards.map((board) => (
             <Tooltip key={board.id}>
               <TooltipTrigger asChild>
-                <Button type="button" size="sm" variant="outline" onClick={() => handleTrackedBoardClick(board)}>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  // A long board name wraps, so its mark never leaves the screen.
+                  className="h-auto min-h-8 max-w-full shrink flex-wrap py-1 whitespace-normal [overflow-wrap:anywhere]"
+                  onClick={() => handleTrackedBoardClick(board)}
+                >
                   {board.label || board.slug} <span className="text-muted-foreground">({providerLabel[board.provider]})</span>
                   {board.error && (
                     <Badge variant="destructive" className="ml-1">
