@@ -127,7 +127,7 @@ for (let i = 0; i < 24; i++) {
 }
 
 for (let i = 0; i < 21; i++) {
-  const id = (i + 1).toString(16).padStart(16, '0')
+  const id = `url-${(i + 1).toString(16).padStart(12, '0')}`
   write(join(data, 'pending-captures', `${id}.json`), JSON.stringify({
     schemaVersion: 1, id, url: `https://careers.example.org/openings/${i === 1 ? longWord : i + 1}`,
     postingKey: `example:${i + 1}`, provider: '', title: pick(titles, i + 2), company: pick(companies, i + 5),
