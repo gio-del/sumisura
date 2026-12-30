@@ -1,0 +1,45 @@
+#!/bin/sh
+# Screenshots of the app's main pages, for a usability review of a UI change
+# (also run by the self-hosting server before it opens a PR):
+#   ./ui-shots OUTDIR
+# ui-page: app frontend/
+# Builds the frontend and the backend from this tree, serves them on a
+# loopback port with invented data in a temporary directory, and captures each
+# page with the system chromium. Needs go and node (.hs-tools) and chromium.
+# No network beyond the lockfile-pinned dependencies, no secrets, and it never
+# reads this checkout's data/.
+set -eu
+[ $# -eq 1 ] || { echo "usage: ./ui-shots OUTDIR" >&2 && exit 2; }
+mkdir -p "$1"
+out=$(cd "$1" && pwd)
+cd "$(dirname "$0")"
+root=$(pwd)
+
+tmp=$(mktemp -d)
+server=
+cleanup() {
+	[ -z "$server" ] || kill "$server" 2>/dev/null || true
+	rm -rf "$tmp"
+}
+trap cleanup EXIT
+trap 'exit 1' INT TERM
+
+(cd frontend && npm ci --no-audit --no-fund && npm run build)
+(cd backend && go build -o "$tmp/server" ./cmd/server)
+
+# The server's project root: the real templates, invented data and output.
+mkdir -p "$tmp/project/data" "$tmp/project/output"
+cp -r template "$tmp/project/"
+node uishots/seed.mjs "$tmp/project"
+
+port=$(node -e 'const s=require("net").createServer().listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close()})')
+# env -i: nothing from the caller (API keys, a LAN token) reaches the server.
+env -i PATH="$PATH" HOME="$tmp" LISTEN_HOST=127.0.0.1 PORT="$port" \
+	DATA_DIR="$tmp/project/data" PROJECT_ROOT="$tmp/project" \
+	STATIC_DIR="$root/frontend/dist" "$tmp/server" >"$tmp/server.log" 2>&1 &
+server=$!
+
+node uishots/shoot.mjs "http://127.0.0.1:$port" "$out" "$tmp/chromium" || {
+	cat "$tmp/server.log" >&2
+	exit 1
+}
