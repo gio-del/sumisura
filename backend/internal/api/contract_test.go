@@ -627,6 +627,8 @@ func contractFixtures() []contractFixture {
 			call(t, http.MethodPost, server.URL+"/api/ats/tracked-boards", map[string]any{"provider": "greenhouse", "slug": "acme", "label": "Acme"}, http.StatusCreated)
 			call(t, http.MethodGet, server.URL+"/api/ats/greenhouse/acme/listings", nil, http.StatusOK)
 			board.jobs = []string{"1", "2"}
+			// A second board the fake can't serve, for the error variant.
+			call(t, http.MethodPost, server.URL+"/api/ats/tracked-boards", map[string]any{"provider": "lever", "slug": "gone", "label": "Gone"}, http.StatusCreated)
 			return call(t, http.MethodGet, server.URL+"/api/ats/tracked-boards", nil, http.StatusOK)
 		}},
 		{"add-tracked-board", "POST /api/ats/tracked-boards", func(t *testing.T) []byte {

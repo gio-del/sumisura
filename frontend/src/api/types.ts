@@ -1029,11 +1029,13 @@ export interface TrackedBoard {
   slug: string
   label?: string
   newCount: number
+  // Why the board could not be checked; newCount is then meaningless.
+  error?: string
 }
 
 // AddedTrackedBoard is what POST /api/ats/tracked-boards answers with: the
-// stored board, without the newCount only the list computes.
-export type AddedTrackedBoard = Omit<TrackedBoard, 'newCount'>
+// stored board, without the newCount and error only the list computes.
+export type AddedTrackedBoard = Omit<TrackedBoard, 'newCount' | 'error'>
 
 export interface AddTrackedBoardRequest {
   provider: AtsProvider

@@ -85,6 +85,9 @@ type BoardCheck struct {
 // RecordCheck stores, for boardID, when it was checked, which listings were
 // present and which of them were new. It leaves the seen-set untouched.
 func RecordCheck(dataDir, boardID string, at time.Time, present, newURLs []string) error {
+	writeMu.Lock()
+	defer writeMu.Unlock()
+
 	records, err := readSeenState(dataDir)
 	if err != nil {
 		return err
@@ -134,6 +137,9 @@ func SeenURLs(dataDir, boardID string) (urls []string, existed bool, err error) 
 // RecordSeen folds newURLs into boardID's persisted seen-set (union, never
 // shrinks), creating the board's seen-state if it doesn't exist yet.
 func RecordSeen(dataDir, boardID string, newURLs []string) error {
+	writeMu.Lock()
+	defer writeMu.Unlock()
+
 	records, err := readSeenState(dataDir)
 	if err != nil {
 		return err
@@ -153,6 +159,9 @@ func RecordSeen(dataDir, boardID string, newURLs []string) error {
 // RemoveSeenState deletes boardID's seen-state entirely (story 6), if
 // present — a no-op, not an error, for a board with none.
 func RemoveSeenState(dataDir, boardID string) error {
+	writeMu.Lock()
+	defer writeMu.Unlock()
+
 	records, err := readSeenState(dataDir)
 	if err != nil {
 		return err

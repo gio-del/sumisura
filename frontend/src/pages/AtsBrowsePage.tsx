@@ -137,8 +137,20 @@ export default function AtsBrowsePage() {
           {trackedBoards.map((board) => (
             <Tooltip key={board.id}>
               <TooltipTrigger asChild>
-                <Button type="button" size="sm" variant="outline" onClick={() => handleTrackedBoardClick(board)}>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  // A long board name wraps, so its mark never leaves the screen.
+                  className="h-auto min-h-11 max-w-full shrink flex-wrap py-1 whitespace-normal [overflow-wrap:anywhere]"
+                  onClick={() => handleTrackedBoardClick(board)}
+                >
                   {board.label || board.slug} <span className="text-muted-foreground">({providerLabel[board.provider]})</span>
+                  {board.error && (
+                    <Badge variant="destructive" className="ml-1">
+                      could not check
+                    </Badge>
+                  )}
                   {board.newCount > 0 && (
                     <Badge variant="default" className="ml-1">
                       {board.newCount} new
@@ -146,8 +158,10 @@ export default function AtsBrowsePage() {
                   )}
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>
-                {board.newCount > 0
+              <TooltipContent className="max-w-xs break-words">
+                {board.error
+                  ? `Could not check: ${board.error}`
+                  : board.newCount > 0
                   ? `${board.newCount} new listing${board.newCount === 1 ? '' : 's'} since last check`
                   : 'Load open roles from this tracked board'}
               </TooltipContent>

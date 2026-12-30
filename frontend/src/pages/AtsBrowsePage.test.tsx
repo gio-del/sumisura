@@ -116,4 +116,19 @@ describe('AtsBrowsePage', () => {
     expect(screen.getByText('globex engineer')).toBeInTheDocument()
     expect(screen.queryByText('acme engineer')).not.toBeInTheDocument()
   })
+
+  it('AtsBrowsePage_BoardThatFailed_IsMarkedWithTheReason', async () => {
+    server.use(
+      http.get('/api/ats/tracked-boards', () =>
+        HttpResponse.json([{ ...trackedBoard('acme'), error: 'board not found' }, { ...trackedBoard('globex'), newCount: 2 }]),
+      ),
+    )
+    const { user } = renderPage(<AtsBrowsePage />)
+
+    const failed = await screen.findByRole('button', { name: /acme.*could not check/ })
+    expect(screen.getByRole('button', { name: /globex.*2 new/ })).not.toHaveTextContent('could not check')
+
+    await user.hover(failed)
+    expect(await screen.findAllByText('Could not check: board not found')).not.toHaveLength(0)
+  })
 })

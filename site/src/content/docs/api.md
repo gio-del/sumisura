@@ -273,6 +273,6 @@ This gate is on the extension route only. `POST /api/job-listings` and the ATS b
 | Route | What it does |
 |---|---|
 | `GET /api/ats/{provider}/{slug}/listings` | Open postings on a public Greenhouse, Lever or Ashby board. |
-| `GET /api/ats/tracked-boards` | The boards you follow, each with a count of postings you haven't seen. |
+| `GET /api/ats/tracked-boards` | The boards you follow, in the order you followed them, each with `newCount`, the postings you haven't seen. The boards are fetched a few at a time. One that cannot be checked (renamed, removed or unreachable) has `error` with the reason, is logged, and its `newCount` of 0 means nothing; the others are unaffected. Viewing the list does not mark anything as seen. |
 | `POST /api/ats/tracked-boards` | Follows a board. |
 | `DELETE /api/ats/tracked-boards/{id}` | Stops following a board. |
