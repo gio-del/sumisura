@@ -49,7 +49,10 @@ for (const path of ['/api/tracking/problems', '/api/master-data/entries/problems
 }
 if (problems.length) throw new Error(`unreadable seed records: ${JSON.stringify(problems)}`)
 for (const [name, , list] of pages) {
-  if (list && !((await json(list)).length >= 20)) throw new Error(`${name}: ${list} has fewer than 20 items`)
+  if (!list) continue
+  const body = await json(list)
+  // Applications come grouped by Status, with a total.
+  if (!((body.total ?? body.length) >= 20)) throw new Error(`${name}: ${list} has fewer than 20 items`)
 }
 
 const chromium = spawn('chromium', [
