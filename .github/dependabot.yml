@@ -22,7 +22,8 @@
 # not that the result still fits on one page. Visual Review is the only real
 # gate there, and a dependency-update pull request is not a Visual Review.
 # So: no ecosystem covers that file and no custom updater is added for it.
-# Bumping it stays a single, deliberate human edit in typst-version.txt.
+# Bumping it stays a single, deliberate human edit in typst-version.txt
+# (the version and the sha256 of its archives).
 # The `poppler-utils` apt pin in Dockerfile and backend/Dockerfile is likewise untouched
 # (ADR-0012 pinned it to keep the ATS-parsability check's behavior stable);
 # the Debian base-image bump that would invalidate it arrives as a major
