@@ -55,6 +55,10 @@ write(join(data, 'profile.yaml'), JSON.stringify({
   phone: '+1 555 0100', linkedin: 'robin-sample', github: 'robin-sample', headline: 'Data Engineer',
   summary: 'Data engineer in consulting, building data platforms and LLM features for enterprise clients.',
   education: [{ degree: 'MSc', institution: 'Example University', program: 'Computer Science and Engineering', start: '2022', end: '2024-04', courses: ['Distributed Systems', 'Databases', 'Machine Learning'] }],
+  certifications: [{ title: 'Example Certification (Associate level)', issuer: 'Example Cloud Provider', date: '2025-03' }],
+  publications: [{ title: 'Example Paper: A Study of Something Interesting in Streaming Systems', authors: 'Robin Sample, Sam Sample', venue: 'Example Conference 2025' }],
+  awards: [{ title: 'Example Award (Example University, 2020)', description: 'One line describing the award and why it was given.' }],
+  activities: [{ title: 'Example Activity (2019-2023)', description: 'One line describing the activity.' }],
   languages: [{ name: 'English', level: 'Native' }, { name: 'Italian', level: 'Professional working proficiency' }],
 }, null, 2))
 
@@ -97,8 +101,15 @@ for (let i = 0; i < 24; i++) {
   }, description(title, company))
 
   const updated = -Math.floor(savedDaysAgo / 2)
-  const history = [{ status: 'saved', changedAt: at(-savedDaysAgo) }]
-  if (status !== 'saved') history.push({ status, changedAt: at(updated) })
+  // The statuses passed through, so the funnel's conversion rates make sense.
+  const funnel = ['saved', 'tailoring', 'sent', 'interviewing', 'offer']
+  const passed = funnel.includes(status)
+    ? funnel.slice(0, funnel.indexOf(status) + 1)
+    : ['saved', 'tailoring', 'sent', status]
+  const history = passed.map((s, step) => ({
+    status: s,
+    changedAt: at(step === 0 ? -savedDaysAgo : updated - (passed.length - 1 - step) / 10),
+  }))
 
   // All but two Applications carry one Generation, with stand-in PDFs.
   const generations = []
