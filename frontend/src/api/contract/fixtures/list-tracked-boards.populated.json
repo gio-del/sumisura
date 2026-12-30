@@ -5,5 +5,13 @@
     "newCount": 1,
     "provider": "greenhouse",
     "slug": "acme"
+  },
+  {
+    "error": "parsing Lever response for company \"gone\": invalid character '<' looking for beginning of value",
+    "id": "lever:gone",
+    "label": "Gone",
+    "newCount": 0,
+    "provider": "lever",
+    "slug": "gone"
   }
 ]
