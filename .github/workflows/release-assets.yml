@@ -91,7 +91,7 @@ jobs:
       # deliberate upgrades pins the version in .env; :latest is the
       # convenience tag the release compose file falls back to.
       - name: Build and push
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64,linux/arm64
