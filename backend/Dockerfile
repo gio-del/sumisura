@@ -27,7 +27,8 @@ RUN CGO_ENABLED=0 go build \
 #
 # The pinned typst version comes from typst-version.txt (repo root), the
 # single source of truth the tailor-cv skill's preflight check also reads
-# (see issue #55) — bump the version there, not here.
+# (see issue #55), together with the sha256 the download is checked against —
+# bump the version and the hashes there, not here.
 FROM debian:bookworm-slim
 COPY typst-version.txt /tmp/typst-version.txt
 RUN . /tmp/typst-version.txt \
@@ -35,6 +36,7 @@ RUN . /tmp/typst-version.txt \
       ca-certificates curl xz-utils fonts-liberation poppler-utils=22.12.0-2+deb12u3 \
     && curl -fsSL "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/typst-x86_64-unknown-linux-musl.tar.xz" \
       -o /tmp/typst.tar.xz \
+    && echo "${TYPST_SHA256_X86_64}  /tmp/typst.tar.xz" | sha256sum -c - \
     && tar -xf /tmp/typst.tar.xz -C /tmp \
     && mv "/tmp/typst-x86_64-unknown-linux-musl/typst" /usr/local/bin/typst \
     && apt-get purge -y curl xz-utils \

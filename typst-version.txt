@@ -14,10 +14,15 @@
 # pagination change against the Tailored CV's one-page constraint, which
 # only Visual Review can judge.
 #
-# Bumping the pinned version is a single edit here — don't hardcode the
-# version string anywhere else.
+# Bumping the pinned version is a single edit here: the version and the
+# sha256 of both release archives (x86_64 and aarch64, the .tar.xz Linux
+# musl assets of that release). Every download is checked against them, so
+# the image build and CI fail on a mismatch. Don't hardcode the version or
+# a hash anywhere else.
 #
 # This file is valid POSIX shell (both readers `source`/`.` it directly),
 # so keep multi-word values quoted.
 TYPST_VERSION=0.15.1
+TYPST_SHA256_X86_64=a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c
+TYPST_SHA256_AARCH64=5aa8d74a3d906e60ea12a66ac2f37f8eef1b14cbad7182a745e393a10c23dcee
 TYPST_FONT_FAMILY="Liberation Sans"
