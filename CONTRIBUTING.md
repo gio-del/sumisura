@@ -186,6 +186,14 @@ cd backend && UPDATE_CONTRACT_FIXTURES=1 go test ./internal/api -run TestContrac
 Adding a route means adding its fixture to `contractFixtures` and an assertion to `contract.ts` (or an exemption with a reason, for a route with no JSON body); `TestContractRoutesAllCovered` fails otherwise.
 
 
+### Screenshots of the UI
+
+`./ui-shots OUTDIR` builds the app from your checkout, serves it with invented
+data from a temporary directory (your `data/` is never read) and writes PNGs of
+the main pages at phone and desktop widths, light and dark. It needs Go, Node
+and a `chromium` on `PATH`. The pages and sizes are listed in
+`uishots/shoot.mjs`, the data in `uishots/seed.mjs`; add a new main page there.
+
 ### Frontend dev loop
 
 From `frontend/`: `npm run dev` (served by the `frontend` service above inside Docker), `npm run build`, `npm run lint`, `npm test` (`npm run test:watch` while working).
