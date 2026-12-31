@@ -54,6 +54,9 @@ services:
       # Extra Host names the API answers to, comma-separated, besides
       # localhost, IP addresses and *.ts.net (ADR-0052).
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-}
+      # The zone interview times and follow-up days are read in, such as
+      # Europe/Rome. Unset means UTC.
+      TZ: ${TZ:-}
       # Read only by the installation check (it cannot see the port mapping).
       BIND_ADDR: ${BIND_ADDR:-127.0.0.1}
     # The backend drains in-flight requests for 15s after SIGTERM (see

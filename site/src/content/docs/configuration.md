@@ -78,6 +78,7 @@ charges your key.
 | Variable | Meaning |
 |---|---|
 | `BIND_ADDR` | `127.0.0.1` by default. See [LAN-reachable mode](./lan-mode.md). |
+| `TZ` | Your time zone, as an IANA name such as `Europe/Rome`. Interview times and follow-up days are read in it, so set the zone your browser is in. Unset means UTC in Docker (the machine's own zone from a checkout); a name that does not exist also falls back to UTC. |
 | `SUMISURA_API_URL` | Where the `tailor-cv` skill reaches the backend, `http://127.0.0.1:8080` by default. Set it in `.env` when the app runs on another machine, such as a home server; the skill reads it, the backend does not. |
 | `ALLOWED_HOSTS` | Extra host names the backend answers to, comma-separated, without scheme. `localhost`, IP addresses and `*.ts.net` are always accepted; a request under any other name gets `403`. Set it for a reverse proxy, a `.local` name or a bare hostname, including one used in `SUMISURA_API_URL`. |
 | `LAN_AUTH_TOKEN` | Shared token required in LAN mode. Unset means the check is off. |
