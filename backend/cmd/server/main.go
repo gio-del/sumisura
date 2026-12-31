@@ -8,6 +8,9 @@ import (
 	"os/signal"
 	"strings"
 	"syscall"
+	// The zone database travels in the binary, so TZ can name a zone whatever
+	// the image it runs in ships (issue #410).
+	_ "time/tzdata"
 
 	"github.com/gio-del/sumisura/backend/internal/api"
 	"github.com/gio-del/sumisura/backend/internal/claude"
