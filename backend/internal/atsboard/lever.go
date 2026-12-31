@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 
+	"github.com/gio-del/sumisura/backend/internal/htmltext"
 	"github.com/gio-del/sumisura/backend/internal/outbound"
 )
 
@@ -16,6 +18,34 @@ type leverPosting struct {
 	} `json:"categories"`
 	HostedURL        string `json:"hostedUrl"`
 	DescriptionPlain string `json:"descriptionPlain"`
+	// Lists are the posting's headed sections (requirements, duties, ...),
+	// each with its items as an HTML fragment.
+	Lists []struct {
+		Text    string `json:"text"`
+		Content string `json:"content"`
+	} `json:"lists"`
+	AdditionalPlain string `json:"additionalPlain"`
+}
+
+// description joins the opening text, every list and the closing text:
+// descriptionPlain alone leaves out the last two.
+func (p leverPosting) description() string {
+	if len(p.Lists) == 0 && strings.TrimSpace(p.AdditionalPlain) == "" {
+		return p.DescriptionPlain
+	}
+	sections := []string{p.DescriptionPlain}
+	for _, l := range p.Lists {
+		sections = append(sections, htmltext.FromHTML(l.Text)+"\n"+htmltext.FromHTML(l.Content))
+	}
+	sections = append(sections, p.AdditionalPlain)
+
+	var kept []string
+	for _, s := range sections {
+		if s = strings.TrimSpace(s); s != "" {
+			kept = append(kept, s)
+		}
+	}
+	return strings.Join(kept, "\n\n")
 }
 
 // FetchLeverListings fetches company's open roles from Lever's public
@@ -57,7 +87,7 @@ func FetchLeverListings(ctx context.Context, doer HTTPDoer, company string) ([]L
 			Title:       p.Text,
 			Location:    p.Categories.Location,
 			URL:         p.HostedURL,
-			Description: p.DescriptionPlain,
+			Description: p.description(),
 		})
 	}
 	return listings, nil

@@ -86,3 +86,33 @@ func TestFetchLeverListings_BoardNotFound_ReturnsErrBoardNotFound(t *testing.T) 
 		t.Fatalf("expected ErrBoardNotFound, got %v", err)
 	}
 }
+
+func TestFetchLeverListings_DescriptionIncludesListsAndAdditionalText(t *testing.T) {
+	const fixture = `[{
+    "text": "Senior Backend Engineer",
+    "descriptionPlain": "We are looking for a backend engineer.\n",
+    "lists": [
+      {"text": "Requirements", "content": "<li>Go &amp; SQL</li><li><b>5 years</b> of experience</li>"},
+      {"text": "Responsibilities", "content": "<li>Design APIs</li><li>Review code</li>"}
+    ],
+    "additionalPlain": "\nThe salary range is EUR 60,000 - 70,000.\n"
+  }]`
+	doer := fakeDoer{do: func(req *http.Request) (*http.Response, error) {
+		return jsonResponse(http.StatusOK, fixture), nil
+	}}
+
+	listings, err := atsboard.FetchLeverListings(context.Background(), doer, "acme")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(listings) != 1 {
+		t.Fatalf("expected 1 listing, got %d", len(listings))
+	}
+	want := "We are looking for a backend engineer.\n\n" +
+		"Requirements\nGo & SQL\n5 years of experience\n\n" +
+		"Responsibilities\nDesign APIs\nReview code\n\n" +
+		"The salary range is EUR 60,000 - 70,000."
+	if got := listings[0].Description; got != want {
+		t.Errorf("expected description %q, got %q", want, got)
+	}
+}
