@@ -69,7 +69,7 @@ A link to a job posting saved from another device (typically a phone's share she
 _Avoid_: draft Job Listing, incomplete listing, bookmark
 
 **Posting Key**:
-The stable identity of one job posting across the URLs it can be reached by: LinkedIn's job id (from `/jobs/view/…` or a search pane's `currentJobId`), Indeed's `jk`, an ATS board plus job id, or otherwise the link reduced to host and path. Two links with the same Posting Key are the same posting. It identifies a Job Listing as well as a Pending Capture: it is the Job Listing's identity, which is what makes one posting exactly one Job Listing.
+The stable identity of one job posting across the URLs it can be reached by: LinkedIn's job id (from `/jobs/view/…` or a search pane's `currentJobId`), Indeed's `jk`, an ATS board plus job id, or otherwise the link's host, path and query parameters, without tracking ones (`utm_*`, `gclid`, `ref`, `source`, …) and in any order; the fragment is ignored. Two links with the same Posting Key are the same posting. It identifies a Job Listing as well as a Pending Capture: it is the Job Listing's identity, which is what makes one posting exactly one Job Listing.
 _Avoid_: canonical URL, job id
 
 **Priority** (of a Job Listing):

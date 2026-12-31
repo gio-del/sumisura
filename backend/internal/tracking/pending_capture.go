@@ -123,11 +123,12 @@ func AddPendingCapture(ctx context.Context, dataDir string, client Client, doer 
 		}
 	}
 
-	id := pendingCaptureIDFor(key)
-	if existing, err := GetPendingCapture(dataDir, id); err == nil {
-		return AddPendingCaptureResult{Outcome: OutcomeAlreadyPending, PendingCapture: &existing}, nil
-	} else if !errors.Is(err, os.ErrNotExist) {
+	id, existing, err := findPendingCapture(dataDir, key)
+	if err != nil {
 		return AddPendingCaptureResult{}, err
+	}
+	if existing != nil {
+		return AddPendingCaptureResult{Outcome: OutcomeAlreadyPending, PendingCapture: existing}, nil
 	}
 
 	if doer != nil {
@@ -299,8 +300,8 @@ func RemovePendingCaptureFor(dataDir, rawURL string) (string, error) {
 	if !ok {
 		return "", nil
 	}
-	id := pendingCaptureIDFor(key)
-	if _, err := GetPendingCapture(dataDir, id); err != nil {
+	id, existing, err := findPendingCapture(dataDir, key)
+	if err != nil || existing == nil {
 		// Missing, or broken: a broken file is reported by the inbox, never
 		// removed behind the user's back.
 		return "", nil
@@ -359,6 +360,35 @@ func companyFromBoardSlug(slug string) string {
 		words[i] = strings.ToUpper(w[:1]) + w[1:]
 	}
 	return strings.Join(words, " ")
+}
+
+// findPendingCapture returns the Pending Capture for key's posting, or nil
+// with the id a new one for it should take.
+//
+// A record's file name comes from the key it had when it was written, and
+// Other keys used to drop the whole query (issue #412). So records are
+// matched by their link, not their name, and a name another posting holds is
+// never written over.
+func findPendingCapture(dataDir string, key postingkey.Key) (string, *PendingCapture, error) {
+	id := pendingCaptureIDFor(key)
+	_, idErr := GetPendingCapture(dataDir, id)
+	if idErr != nil && !errors.Is(idErr, os.ErrNotExist) {
+		return "", nil, idErr
+	}
+	captures, err := ListPendingCaptures(dataDir)
+	if err != nil {
+		return "", nil, err
+	}
+	for _, c := range captures {
+		if other, ok := postingkey.Of(c.URL); ok && other == key {
+			return c.ID, &c, nil
+		}
+	}
+	if idErr == nil {
+		// "#" is in no Posting Key: fragments are ignored.
+		id = pendingCaptureIDFor(postingkey.Key{Provider: key.Provider, ID: key.ID + "#"})
+	}
+	return id, nil, nil
 }
 
 func pendingCaptureIDFor(key postingkey.Key) string {

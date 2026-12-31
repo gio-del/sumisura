@@ -114,7 +114,7 @@ Every route that saves a Job Listing — the manual form, the ATS browse save, t
 }
 ```
 
-Two URLs are the same posting when they share a Posting Key, so LinkedIn's search-pane URL and the posting's own `/jobs/view/` page count as one, as do Indeed's `jk` and `vjk` and a Greenhouse, Lever or Ashby posting and its apply page. A listing with no URL, or one whose URL is not an absolute `http(s)` link, has no Posting Key and is never refused.
+Two URLs are the same posting when they share a Posting Key, so LinkedIn's search-pane URL and the posting's own `/jobs/view/` page count as one, as do Indeed's `jk` and `vjk` and a Greenhouse, Lever or Ashby posting and its apply page. On any other site the key is the host, the path and the query without tracking parameters (`utm_*`, `gclid`, `fbclid`, `ref`, `source`, `gh_src`, `lever-source` and the like), in any order: `?gh_jid=1` and `?gh_jid=2` on one career page are two postings. The fragment is ignored. A listing with no URL, or one whose URL is not an absolute `http(s)` link, has no Posting Key and is never refused.
 
 An archived Job Listing still holds its Posting Key, so re-saving its posting is refused too. `existing.archived` says so, which is what lets a client offer to bring it back instead; the message itself is the same either way.
 

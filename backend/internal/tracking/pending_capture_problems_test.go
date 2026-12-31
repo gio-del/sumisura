@@ -1,6 +1,7 @@
 package tracking
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -41,5 +42,43 @@ func TestPendingCaptures_BrokenFile_IsSkippedReportedAndKept(t *testing.T) {
 	}
 	if got, err := os.ReadFile(pendingCapturePath(dataDir, broken)); err != nil || string(got) != "{" {
 		t.Fatalf("broken file changed: %q, %v", got, err)
+	}
+}
+
+// Records written while Other keys dropped the query are named after host and
+// path alone (issue #412).
+func TestPendingCaptures_NamedUnderTheQuerylessKey(t *testing.T) {
+	dataDir := t.TempDir()
+	const role = "https://careers.example.com/jobs?gh_jid=1"
+	const page = "https://careers.example.com/jobs"
+	pageKey, _ := postingkey.Of(page)
+	old := pendingCaptureIDFor(pageKey)
+	if err := writePendingCapture(dataDir, PendingCapture{ID: old, URL: role}); err != nil {
+		t.Fatal(err)
+	}
+
+	share := func(url string) AddPendingCaptureResult {
+		t.Helper()
+		got, err := AddPendingCapture(context.Background(), dataDir, nil, nil, PendingCaptureInput{URL: url})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	if got := share(role); got.Outcome != OutcomeAlreadyPending || got.PendingCapture.ID != old {
+		t.Fatalf("sharing the same role = %+v, want already pending as %s", got, old)
+	}
+	added := share(page)
+	if added.Outcome != OutcomePending || added.PendingCapture.ID == old {
+		t.Fatalf("sharing another link = %+v, want a new record", added)
+	}
+	if got := share(page); got.Outcome != OutcomeAlreadyPending {
+		t.Fatalf("sharing it twice = %+v, want already pending", got)
+	}
+	if id, err := RemovePendingCaptureFor(dataDir, page); err != nil || id != added.PendingCapture.ID {
+		t.Fatalf("RemovePendingCaptureFor(page) = %q, %v", id, err)
+	}
+	if id, err := RemovePendingCaptureFor(dataDir, role); err != nil || id != old {
+		t.Fatalf("RemovePendingCaptureFor(role) = %q, %v", id, err)
 	}
 }

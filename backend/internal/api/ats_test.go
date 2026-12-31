@@ -104,6 +104,47 @@ func TestListAtsListings_MarksAlreadySavedListingsByURL(t *testing.T) {
 	}
 }
 
+// Issue #412: roles on a company career page differ only in the query.
+func TestListAtsListings_QueryIdentifiedPostings_OnlyTheSavedOneIsMarked(t *testing.T) {
+	const board = `{"jobs": [
+	  {"id": 1, "title": "Backend Engineer", "location": {"name": "Remote"}, "absolute_url": "https://careers.acme.example/jobs?gh_jid=1", "content": "<p>Join us.</p>"},
+	  {"id": 2, "title": "Data Engineer", "location": {"name": "Remote"}, "absolute_url": "https://careers.acme.example/jobs?gh_jid=2", "content": "<p>Pipelines.</p>"}
+	]}`
+	doer := fakeATSDoer{do: func(req *http.Request) (*http.Response, error) {
+		return jsonATSResponse(http.StatusOK, board), nil
+	}}
+	server := httptest.NewServer(api.NewRouter(api.RouterConfig{DataDir: seedDataDir(t), GenerationClient: &fakeGenerationClient{}, ATSHTTPDoer: doer}))
+	defer server.Close()
+
+	save := func(url string, want int) {
+		t.Helper()
+		resp := postJSON(t, server.URL+"/api/job-listings", map[string]any{
+			"company": "Acme Corp", "url": url, "jobDescription": "A role.",
+		})
+		resp.Body.Close()
+		if resp.StatusCode != want {
+			t.Fatalf("saving %s: got %d, want %d", url, resp.StatusCode, want)
+		}
+	}
+	save("https://careers.acme.example/jobs?gh_jid=1", http.StatusCreated)
+	save("https://careers.acme.example/jobs?utm_source=x&gh_jid=1", http.StatusConflict)
+
+	resp, err := http.Get(server.URL + "/api/ats/greenhouse/acme/listings")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	var listings []map[string]any
+	if err := json.NewDecoder(resp.Body).Decode(&listings); err != nil {
+		t.Fatal(err)
+	}
+	if len(listings) != 2 || listings[0]["alreadySaved"] != true || listings[1]["alreadySaved"] == true {
+		t.Fatalf("expected only gh_jid=1 marked as saved, got %v", listings)
+	}
+
+	save("https://careers.acme.example/jobs?gh_jid=2", http.StatusCreated)
+}
+
 func TestListAtsListings_UntrackedBoard_NeverMarksNewOrCreatesSeenState(t *testing.T) {
 	dataDir := seedDataDir(t)
 	doer := fakeATSDoer{do: func(req *http.Request) (*http.Response, error) {
