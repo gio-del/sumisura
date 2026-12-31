@@ -38,7 +38,9 @@ func TestOf(t *testing.T) {
 		{"lever", "https://jobs.lever.co/acme/0F8B2C3A-1d2e-4f5a-9b8c-7d6e5f4a3b2c/apply", "lever:acme/0f8b2c3a-1d2e-4f5a-9b8c-7d6e5f4a3b2c"},
 		{"ashby", "https://jobs.ashbyhq.com/acme/0f8b2c3a-1d2e-4f5a-9b8c-7d6e5f4a3b2c/application", "ashby:acme/0f8b2c3a-1d2e-4f5a-9b8c-7d6e5f4a3b2c"},
 		{"greenhouse board root is other", "https://boards.greenhouse.io/acme", "other:boards.greenhouse.io/acme"},
-		{"other strips query and fragment and www", "https://www.Example.com/careers/42/?utm_source=x#apply", "other:example.com/careers/42"},
+		{"other strips tracking and fragment and www", "https://www.Example.com/careers/42/?utm_source=x#apply", "other:example.com/careers/42"},
+		{"other keeps the job id", "https://careers.acme.com/jobs?gh_jid=4567890", "other:careers.acme.com/jobs?gh_jid=4567890"},
+		{"other sorts parameters and drops tracking", "https://careers.acme.com/jobs?lang=en&UTM_Medium=m&gclid=1&fbclid=2&ref=r&source=s&gh_src=g&lever-source%5B%5D=l&jobId=7", "other:careers.acme.com/jobs?jobId=7&lang=en"},
 		{"linkedin non-job page is other", "https://www.linkedin.com/company/acme/", "other:linkedin.com/company/acme"},
 	}
 	for _, tc := range cases {
@@ -71,6 +73,21 @@ func TestSame(t *testing.T) {
 	}
 	if Same("", "") {
 		t.Fatal("expected invalid URLs never to be the same")
+	}
+}
+
+func TestSame_QueryIdentifiedPostings(t *testing.T) {
+	const base = "https://careers.acme.com/jobs"
+	for _, name := range []string{"gh_jid", "ashby_jid", "jobId", "id"} {
+		if Same(base+"?"+name+"=1", base+"?"+name+"=2") {
+			t.Errorf("expected two %s values to be different postings", name)
+		}
+	}
+	if !Same(base+"?id=1&lang=en", base+"?utm_source=x&lang=en&id=1#apply") {
+		t.Error("expected parameter order and tracking not to matter")
+	}
+	if !Same(base+"?team=b&team=a", base+"?team=a&team=b") {
+		t.Error("expected the order of a repeated parameter not to matter")
 	}
 }
 

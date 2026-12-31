@@ -7,6 +7,7 @@ package postingkey
 import (
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -24,7 +25,8 @@ const (
 
 // Key identifies one posting. Board is the ATS board slug (empty for
 // LinkedIn, Indeed and Other); ID is the provider's own posting id, or for
-// Other the URL reduced to host and path.
+// Other the URL reduced to host, path and the query parameters that are not
+// tracking ones.
 type Key struct {
 	Provider Provider
 	Board    string
@@ -104,7 +106,38 @@ func Of(rawURL string) (key Key, ok bool) {
 		}
 	}
 
-	return Key{Provider: Other, ID: host + "/" + strings.Join(segments, "/")}, true
+	id := host + "/" + strings.Join(segments, "/")
+	if query := identifyingQuery(u); query != "" {
+		id += "?" + query
+	}
+	return Key{Provider: Other, ID: id}, true
+}
+
+// trackingParams are the query parameters, besides utm_*, that only say how
+// someone reached a page. Any other parameter may be what tells two roles on
+// one career page apart (gh_jid, ashby_jid, jobId, id, …), so it is kept.
+var trackingParams = map[string]bool{
+	"gclid": true, "gbraid": true, "wbraid": true, "dclid": true, "fbclid": true,
+	"msclkid": true, "yclid": true, "igshid": true, "li_fat_id": true,
+	"mc_cid": true, "mc_eid": true, "_ga": true, "_gl": true, "_hsenc": true, "_hsmi": true,
+	"ref": true, "refid": true, "referer": true, "referrer": true, "trk": true, "trackingid": true,
+	"source": true, "src": true, "gh_src": true, "lever-source": true, "lever-origin": true,
+}
+
+// identifyingQuery is u's query without the tracking parameters, sorted by
+// name and value so their order does not matter. Empty when nothing is left.
+func identifyingQuery(u *url.URL) string {
+	query := u.Query()
+	for name, values := range query {
+		// lever-source also appears as lever-source[].
+		n := strings.TrimSuffix(strings.ToLower(name), "[]")
+		if strings.HasPrefix(n, "utm_") || trackingParams[n] {
+			delete(query, name)
+			continue
+		}
+		slices.Sort(values)
+	}
+	return query.Encode()
 }
 
 // Same reports whether two URLs point at the same posting. Two URLs that
