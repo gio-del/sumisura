@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/gio-del/sumisura/backend/internal/api"
@@ -351,7 +352,7 @@ func TestCreateJobListing_JobDescriptionURL_FetchesText(t *testing.T) {
 	allowLoopback(t)
 	dataDir := seedDataDir(t)
 	jdServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte("<html><body><p>Go backend engineer.</p></body></html>"))
+		w.Write([]byte("<html><body><p>Go backend engineer.</p><p>" + pageFiller + "</p></body></html>"))
 	}))
 	defer jdServer.Close()
 
@@ -372,9 +373,33 @@ func TestCreateJobListing_JobDescriptionURL_FetchesText(t *testing.T) {
 		t.Fatal(err)
 	}
 	listing := result["jobListing"].(map[string]any)
-	if listing["jobDescription"] != "Go backend engineer." {
+	if listing["jobDescription"] != "Go backend engineer.\n"+pageFiller {
 		t.Errorf("expected fetched+stripped job description, got %v", listing["jobDescription"])
 	}
+}
+
+// pageFiller makes a fake job page long enough to pass as a posting.
+var pageFiller = strings.TrimSpace(strings.Repeat("We build reliable services in Go. ", 10))
+
+func TestCreateJobListing_JavaScriptShell_Returns400AndNoFilesCreated(t *testing.T) {
+	allowLoopback(t)
+	dataDir := seedDataDir(t)
+	jdServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`<title>Engineer</title><noscript>You need to enable JavaScript to run this app.</noscript><div id="root"></div>`))
+	}))
+	defer jdServer.Close()
+	server := httptest.NewServer(api.NewRouter(api.RouterConfig{DataDir: dataDir, GenerationClient: &fakeGenerationClient{}}))
+	defer server.Close()
+
+	for _, path := range []string{"/api/job-listings", "/api/generations", "/api/generations/preview"} {
+		resp := postJSON(t, server.URL+path, map[string]any{"company": "Acme Corp", "jobDescriptionUrl": jdServer.URL})
+		body, _ := io.ReadAll(resp.Body)
+		_ = resp.Body.Close()
+		if resp.StatusCode != http.StatusBadRequest || !strings.Contains(string(body), "paste the job description text") {
+			t.Errorf("%s: status %d, body %q", path, resp.StatusCode, body)
+		}
+	}
+	assertNoFilesIn(t, filepath.Join(dataDir, "jobs"))
 }
 
 func TestCreateJobListing_MissingCompany_Returns400AndNoFilesCreated(t *testing.T) {

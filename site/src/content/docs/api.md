@@ -79,7 +79,7 @@ deadline.
 | Route | What it does |
 |---|---|
 | `GET /api/job-listings` | Every Job Listing paired with its Application. Add `?archived=all` to include archived ones, `?priority=high` (or `medium`, `low`) to keep one priority, `?sort=priority` to put high ones first (undecided last; ignored when `?sort=ral` is given; without it the order is unchanged), `?location=` to filter by where the role is, or `?q=` to search the title, company and Job Description, plus the Application's Note bodies, Contact name, role and email, and Interview notes (case-insensitive substring; blank is ignored; combines with every other filter). A row found only in the Application's own text carries `matchedIn`: `note`, `contact` or `interview`. |
-| `POST /api/job-listings` | Saves a Job Listing from a pasted Job Description. Calls Claude (RAL Range, Application Method). |
+| `POST /api/job-listings` | Saves a Job Listing from a pasted Job Description (`jobDescription`) or a posting link (`jobDescriptionUrl`, see [Job Description links](./tailoring.md#job-description-links)); a link with no readable posting is a `400` and saves nothing. Calls Claude (RAL Range, Application Method). |
 | `POST /api/job-listings/from-extension` | The browser extension's capture. Calls Claude. |
 | `OPTIONS /api/job-listings/from-extension` | CORS preflight for the extension capture. Ungated. |
 | `POST /api/job-listings/capture-lookup` | Whether a posting is tracked, and what else you track at that company. Read-only, no Claude call. |

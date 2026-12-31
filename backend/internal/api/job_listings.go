@@ -903,7 +903,7 @@ func handleSaveError(w http.ResponseWriter, err error) bool {
 		return false
 	case errors.As(err, &duplicate):
 		writeDuplicatePostingConflict(w, duplicate.Existing)
-	case errors.Is(err, tracking.ErrValidation), errors.Is(err, outbound.ErrBlockedAddress):
+	case errors.Is(err, tracking.ErrValidation), errors.Is(err, outbound.ErrBlockedAddress), errors.Is(err, generation.ErrNotAPosting):
 		http.Error(w, err.Error(), http.StatusBadRequest)
 	default:
 		http.Error(w, err.Error(), http.StatusInternalServerError)

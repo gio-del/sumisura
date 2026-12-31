@@ -225,7 +225,7 @@ func createGenerationHandler(dataDir, projectRoot string, client generation.Clie
 			http.Error(w, err.Error(), http.StatusBadGateway)
 			return
 		}
-		if errors.Is(err, outbound.ErrBlockedAddress) {
+		if errors.Is(err, outbound.ErrBlockedAddress) || errors.Is(err, generation.ErrNotAPosting) {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
@@ -263,7 +263,7 @@ func previewGenerationHandler(dataDir string, client generation.Client) http.Han
 			http.Error(w, err.Error(), http.StatusBadGateway)
 			return
 		}
-		if errors.Is(err, outbound.ErrBlockedAddress) {
+		if errors.Is(err, outbound.ErrBlockedAddress) || errors.Is(err, generation.ErrNotAPosting) {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}

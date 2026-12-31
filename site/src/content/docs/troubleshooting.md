@@ -85,6 +85,12 @@ after 30 seconds, and a freshness check that times out reads as unknown. A job
 page over 10 MB, or a board response over 32 MB, is refused; for a job page,
 paste the description into the app instead.
 
+## A job URL is refused as having "no readable job posting"
+
+The page holds very little text or is drawn by JavaScript, so there is nothing
+reliable to save. Open the posting in your browser and paste the description
+instead.
+
 ## A job URL is refused as a "private or local network address"
 
 Sumisura only fetches job pages and logos from public addresses. A link that is,

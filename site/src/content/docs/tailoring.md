@@ -18,6 +18,20 @@ interesting parts are conversations, and two of them are approvals.
 | A tracked Application ("the Acme backend role") | Same, using the Job Description already saved, and the Generation is recorded back against that Application |
 | Nothing (**Default Mode**) | A general-purpose CV from your strongest material — no cover letter |
 
+## Job Description links
+
+This is how the web app reads a link, both when saving a Job Listing and in a
+Generation (the skill fetches links itself).
+
+- A **Greenhouse, Lever or Ashby** posting link is read from that provider's
+  public job board API, so the page's menus and footer are not included.
+- Any other link, or one the API cannot answer for, is downloaded and reduced
+  to its visible text. That text can include menus and footers.
+- A downloaded page with almost no text, or little more than a notice asking to
+  enable JavaScript, is refused. Paste the description instead.
+
+Pasted text is stored as you wrote it and is never checked for length.
+
 ## The pipeline
 
 1. **Selection** — which Entries belong on this one page.
