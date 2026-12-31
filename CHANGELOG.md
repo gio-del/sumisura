@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.8.0](https://github.com/gio-del/sumisura/compare/v0.7.0...v0.8.0) (2026-12-31)
+
+
+### Features
+
+* **docker:** ship restore-records and migrate-records in the release image ([#385](https://github.com/gio-del/sumisura/issues/385)) ([#394](https://github.com/gio-del/sumisura/issues/394)) ([ebeaa5f](https://github.com/gio-del/sumisura/commit/ebeaa5f64e8de28af6fa5a4a737148f860b64f08))
+
+
+### Bug fixes
+
+* **ats:** keep the requirements and closing text of Lever postings ([#408](https://github.com/gio-del/sumisura/issues/408)) ([#416](https://github.com/gio-del/sumisura/issues/416)) ([31653f0](https://github.com/gio-del/sumisura/commit/31653f078eac1e0086285a734bc7527b67010075))
+* **ats:** save a role under the board it was listed from ([#395](https://github.com/gio-del/sumisura/issues/395)) ([#400](https://github.com/gio-del/sumisura/issues/400)) ([6af0ef6](https://github.com/gio-del/sumisura/commit/6af0ef6da8a59e92ed0195f09b756ecb6c71a6df))
+* **ats:** show when a tracked job board cannot be checked ([#397](https://github.com/gio-del/sumisura/issues/397)) ([#402](https://github.com/gio-del/sumisura/issues/402)) ([97e6467](https://github.com/gio-del/sumisura/commit/97e6467babd1122c2c1a87467c28548452cc1790))
+* **freshness:** check Greenhouse and Ashby postings through their board APIs ([#396](https://github.com/gio-del/sumisura/issues/396)) ([#401](https://github.com/gio-del/sumisura/issues/401)) ([266864a](https://github.com/gio-del/sumisura/commit/266864aed99ee73fc79a409efea98a46d1b8dd0a))
+* **job-description:** read ATS postings from their APIs and refuse pages with no posting ([#409](https://github.com/gio-del/sumisura/issues/409)) ([#417](https://github.com/gio-del/sumisura/issues/417)) ([9641c12](https://github.com/gio-del/sumisura/commit/9641c12c82c3794b749e64f51aa87acb0f831e24))
+* **postings:** keep identifying query parameters in the posting key ([#412](https://github.com/gio-del/sumisura/issues/412)) ([#419](https://github.com/gio-del/sumisura/issues/419)) ([a37597b](https://github.com/gio-del/sumisura/commit/a37597b3034e2d08b9706c6e364552506fcfe12a))
+* **setup:** check the claude-code backend in the installation check ([#386](https://github.com/gio-del/sumisura/issues/386)) ([#388](https://github.com/gio-del/sumisura/issues/388)) ([50c39cc](https://github.com/gio-del/sumisura/commit/50c39cc510ea12157daea3a31206c992d2954a3e))
+* **timezone:** use the installation's TZ for interviews and follow-ups ([#410](https://github.com/gio-del/sumisura/issues/410)) ([#418](https://github.com/gio-del/sumisura/issues/418)) ([3c1b096](https://github.com/gio-del/sumisura/commit/3c1b096616608b4c94a4dc656d8fae54bacc4ba2))
+
 ## [0.7.0](https://github.com/gio-del/sumisura/compare/v0.6.0...v0.7.0) (2026-12-24)
 
 
