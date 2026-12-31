@@ -308,7 +308,7 @@ func TestCreateGeneration_JobDescriptionURL_FetchesAndPassesTextToClient(t *test
 	allowLoopback(t)
 	dataDir := seedDataDir(t)
 	jdServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprint(w, "<html><body><h1>Backend Engineer</h1><p>Go experience required.</p></body></html>")
+		fmt.Fprint(w, "<html><body><h1>Backend Engineer</h1><p>Go experience required.</p><p>"+pageFiller+"</p></body></html>")
 	}))
 	defer jdServer.Close()
 

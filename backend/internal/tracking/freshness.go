@@ -70,8 +70,7 @@ func checkPosting(ctx context.Context, doer HTTPDoer, rawURL string) freshness.S
 	if err != nil {
 		return freshness.StatusUnknown // unreachable: Of already parsed it
 	}
-	// key.Board is lowercased; ask the API for the slug as the link spells it.
-	board, _, _ := strings.Cut(strings.TrimLeft(u.EscapedPath(), "/"), "/")
+	board := atsboard.BoardSlug(rawURL)
 
 	if key.Provider == postingkey.Greenhouse {
 		open, err := atsboard.GreenhouseJobOpen(ctx, doer, board, key.ID)

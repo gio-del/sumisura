@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/gio-del/sumisura/backend/internal/atsboard"
 	"github.com/gio-del/sumisura/backend/internal/htmltext"
 	"github.com/gio-del/sumisura/backend/internal/masterdata"
 	"github.com/gio-del/sumisura/backend/internal/outbound"
@@ -243,8 +244,11 @@ func ralFigureFrom(ral RALRange) *RALFigure {
 const maxJobPageBytes = 10 << 20 // 10 MB
 
 // ResolveJobDescription returns the Job Description text to use: text
-// verbatim if set, the text extracted from url if that's set instead, or ""
-// (Default Mode, for a Generation) if neither is. Exported so the tracking
+// verbatim if set, the posting at url if that's set instead, or "" (Default
+// Mode, for a Generation) if neither is. A Greenhouse, Lever or Ashby
+// posting is read from its board API; any other URL, or one the API cannot
+// answer for, is downloaded and refused with ErrNotAPosting when the page
+// clearly holds no posting. Exported so the tracking
 // package (saving a Job Listing from pasted text or a URL, story 1) can
 // reuse the same resolution Generate uses.
 func ResolveJobDescription(ctx context.Context, text, url string) (string, error) {
@@ -253,6 +257,11 @@ func ResolveJobDescription(ctx context.Context, text, url string) (string, error
 	}
 	if url == "" {
 		return "", nil
+	}
+
+	// Any API failure falls back to the page, which reports its own.
+	if posting, err := atsboard.FetchPosting(ctx, outbound.Client, url); err == nil {
+		return posting.Description, nil
 	}
 
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
@@ -278,7 +287,11 @@ func ResolveJobDescription(ctx context.Context, text, url string) (string, error
 	if err != nil {
 		return "", fmt.Errorf("reading job description URL body: %w", err)
 	}
-	return htmltext.FromHTML(string(body)), nil
+	page := string(body)
+	if !looksLikePosting(page) {
+		return "", ErrNotAPosting
+	}
+	return htmltext.FromHTML(page), nil
 }
 
 func toCandidates(entries []masterdata.Entry) []CandidateEntry {

@@ -20,6 +20,17 @@ type greenhouseJob struct {
 	Content     string `json:"content"`
 }
 
+func (j greenhouseJob) listing() Listing {
+	// content is HTML, usually entity-encoded ("&lt;p&gt;"): decode it
+	// into markup before turning that into text.
+	return Listing{
+		Title:       j.Title,
+		Location:    j.Location.Name,
+		URL:         j.AbsoluteURL,
+		Description: htmltext.FromHTML(html.UnescapeString(j.Content)),
+	}
+}
+
 type greenhouseResponse struct {
 	Jobs []greenhouseJob `json:"jobs"`
 }
@@ -61,14 +72,7 @@ func FetchGreenhouseListings(ctx context.Context, doer HTTPDoer, boardSlug strin
 
 	listings := make([]Listing, 0, len(parsed.Jobs))
 	for _, j := range parsed.Jobs {
-		// content is HTML, usually entity-encoded ("&lt;p&gt;"): decode it
-		// into markup before turning that into text.
-		listings = append(listings, Listing{
-			Title:       j.Title,
-			Location:    j.Location.Name,
-			URL:         j.AbsoluteURL,
-			Description: htmltext.FromHTML(html.UnescapeString(j.Content)),
-		})
+		listings = append(listings, j.listing())
 	}
 	return listings, nil
 }
