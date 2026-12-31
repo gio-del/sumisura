@@ -5,12 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"html"
 	"net/http"
 	"net/url"
 	"strings"
 
-	"github.com/gio-del/sumisura/backend/internal/htmltext"
 	"github.com/gio-del/sumisura/backend/internal/outbound"
 	"github.com/gio-del/sumisura/backend/internal/postingkey"
 )
